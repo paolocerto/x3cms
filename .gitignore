@@ -1,6 +1,4 @@
 .htaccess
-cms/config/*
-cms/files/*
 
 # Global to ignore
 DOCS/*
