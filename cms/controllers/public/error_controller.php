@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -18,9 +20,9 @@ class Error_controller extends X4Cms_controller
 	/**
 	 * Constructor
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::offline($this->site->data->xon, BASE_URL.'msg/message/offline');
 	}
 

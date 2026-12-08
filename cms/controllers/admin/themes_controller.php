@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class Themes_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -46,7 +49,8 @@ class Themes_controller extends X3ui_controller
         $view->content = new X4View_core('themes/theme_list');
         $view->content->page = $page;
 
-		$mod = new Theme_model();
+		$mod = $this->container->make(Theme_model::class);
+		$mod->set_user($_SESSION['xuid']);
 		// installed themes
 		$view->content->theme_in= $mod->get_installed();
 		// installable themes
@@ -63,7 +67,7 @@ class Themes_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'themes', $id, $what);
 		if (is_null($msg))
 		{
-			$mod = new Theme_model();
+			$mod = $this->container->make(Theme_model::class);
 			$result = $mod->update($id, array($what => $value));
 
 			$this->dict->get_words();
@@ -88,7 +92,7 @@ class Themes_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, '_theme_install', 0, 'create');
 		if (is_null($msg))
 		{
-			$theme = new Theme_model();
+			$theme = $this->container->make(Theme_model::class);
 			$result = $theme->install($theme_name);
 
 			// if result is an array an error occurred
@@ -119,7 +123,7 @@ class Themes_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'themes', 'sections', 'articles'));
 
-		$mod = new Theme_model();
+		$mod = $this->container->make(Theme_model::class);
         $item = $mod->get_by_id($id);
 
 		$form_fields = new X4Form_core('theme/theme_edit');
@@ -168,7 +172,7 @@ class Themes_controller extends X3ui_controller
     /**
 	 * Return recorded selected options
 	 */
-	public function decompose(string $str = '', string $fields = '', int $move = 0, int $echo = 0, $data = '')
+	public function decompose(string $str = '', string $fields = '', int $move = 0, int $echo = 0, mixed $data = ''): mixed
 	{
         $this->dict->get_words();
 
@@ -197,7 +201,7 @@ class Themes_controller extends X3ui_controller
                 'styles' => $_post['styles']
             );
 
-			$mod = new Theme_model();
+			$mod = $this->container->make(Theme_model::class);
             $result = $mod->update($id, $post);
 
             $msg = AdminUtils_helper::set_msg($result);
@@ -220,7 +224,7 @@ class Themes_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'themes'));
 
-		$theme = new Theme_model();
+		$theme = $this->container->make(Theme_model::class);
 		$item = $theme->get_by_id($id, 'themes', 'id, name');
 
 		$fields = [];
@@ -255,7 +259,7 @@ class Themes_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'themes', $item->id, 'delete');
 		if (is_null($msg))
 		{
-			$mod = new Theme_model();
+			$mod = $this->container->make(Theme_model::class);
 			$result = $mod->uninstall($item->id, $item->name);
 
 			if (is_array($result))
@@ -292,7 +296,7 @@ class Themes_controller extends X3ui_controller
 		{
 			$res = 1;
 
-			$mod = new Theme_model();
+			$mod = $this->container->make(Theme_model::class);
 
 			// CSS section
 			$path = PATH.'themes/'.$name.'/css/';

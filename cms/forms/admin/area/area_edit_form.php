@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -89,6 +91,7 @@ if ($id != 1)
     );
 
     $theme = new Theme_model();
+    $theme->set_user($_SESSION['xuid']);
     $fields[] = array(
         'label' => _THEME,
         'type' => 'select',
@@ -179,7 +182,7 @@ $fields[] = array(
 
     // languages section
     $lang = new Language_model();
-    $langs = $lang->get_languages();
+    $langs = $lang->set_user($_SESSION['xuid'])->get_languages();
 
     $fields[] = array(
         'label' => _ENABLED_LANGUAGES,

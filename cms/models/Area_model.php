@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -28,7 +31,7 @@ class Area_model extends X4Model_core
 	 * Get area data and default language code
 	 * Join with alang
 	 */
-	public function get_area_data(int $id_area) : stdClass
+	public function get_area_data(int $id_area) : stdClass|false
 	{
 		return $this->db->query_row('SELECT a.*, l.code
 			FROM areas a
@@ -80,8 +83,8 @@ class Area_model extends X4Model_core
             FROM areas a
 			JOIN aprivs p ON p.id_area = a.id
             JOIN uprivs u ON u.id_area = a.id AND u.id_user = p.id_user AND u.privtype = '.$this->db->escape('areas').'
-			WHERE p.id_user = '.intval($_SESSION['xuid']).' '.$where.'
-			GROUP BY a.id
+			WHERE p.id_user = '.$this->uid.' '.$where.'
+			GROUP BY a.id, u.level
             ORDER BY a.id ASC';
 
 		return $this->db->query($sql);
@@ -136,12 +139,12 @@ class Area_model extends X4Model_core
 	 */
 	public function get_my_sites() : array
 	{
-	    $sql = 'SELECT s.*, IF(p.id IS NULL, u.level, p.level) AS plevel
+	    $sql = 'SELECT s.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS plevel
             FROM sites s
 			JOIN uprivs u ON u.privtype = '.$this->db->escape('sites').'
             LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = u.id
-			WHERE u.id_user = '.intval($_SESSION['xuid']).'
-			GROUP BY s.id
+			WHERE u.id_user = '.$this->uid.'
+			GROUP BY s.id, p.id, u.level, p.level
             ORDER BY s.id ASC';
 
 		return $this->db->query($sql);
@@ -159,7 +162,7 @@ class Area_model extends X4Model_core
 	    $items = X4Array_helper::indicize($this->get_areas($id_site, 1, $which, 1), 'id');
 
 	    // check user group
-	    $id_group = $this->get_var($_SESSION['xuid'], 'users', 'id_group');
+	    $id_group = $this->get_var($this->uid, 'users', 'id_group');
 
 	    if ($id_group > 1 && isset($items[1]))
 	    {
@@ -209,7 +212,7 @@ class Area_model extends X4Model_core
 	{
 		$sql = 'SELECT id_area, area
 			FROM aprivs
-			WHERE id_user = '.intval($_SESSION['xuid']).'
+			WHERE id_user = '.$this->uid.'
 			ORDER BY id ASC';
 
 		return $this->db->query($sql);

@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +21,9 @@ class X3ui_controller extends X4Cms_controller
 	 * Constructor
 	 * Check the site status
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 	}
 
 	/**
@@ -39,7 +41,7 @@ class X3ui_controller extends X4Cms_controller
 	public function notice(array $fields, string $title = '_form_not_valid', bool $session = false) : void
 	{
 		$error_msg = $this->dict->get_word($title, 'form');
-		$fields = X4Utils_helper::normalize_form($fields);
+		$fields = X3CMS\X4Utils_helper::normalize_form($fields);
 
 		foreach ($fields as $i)
 		{
@@ -63,7 +65,7 @@ class X3ui_controller extends X4Cms_controller
 		else
 		{
 		    // set message
-		    $msg = AdminUtils_helper::set_msg(false, $error_msg, $error_msg);
+		    $msg = X3CMS\AdminUtils_helper::set_msg(false, $error_msg, $error_msg);
             header('Content-type: application/json');
             echo json_encode($msg);
 		}
@@ -152,7 +154,7 @@ class X3ui_controller extends X4Cms_controller
      */
     public function memo(string $url, int $id_user) : array
     {
-        $mod = new Memo_model();
+        $mod = $this->container->make(Memo_model::class);
         return $mod->count_memos($url, $id_user);
     }
 

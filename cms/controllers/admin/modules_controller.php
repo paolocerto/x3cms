@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class Modules_controller extends X3ui_controller
 	 * Constructor
 	 * set the default table
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -41,8 +44,8 @@ class Modules_controller extends X3ui_controller
         // load dictionary
 		$this->dict->get_wordarray(array('modules'));
 
-		$amod = new Area_model();
-	    list($id_area, $areas) = $amod->get_my_areas($this->site->data->id, $id_area);
+		$amod = $this->container->make(Area_model::class);
+	    list($id_area, $areas) = $amod->set_user($_SESSION['xuid'])->get_my_areas($this->site->data->id, $id_area);
 
 		// get page
 		$page = $this->get_page('modules');
@@ -62,7 +65,8 @@ class Modules_controller extends X3ui_controller
 		$view->content->area = $amod->get_by_id($id_area);
 
 		// get installed and installable plugins
-		$mod = new X4Plugin_model();
+		$mod = $this->container->make(X4Plugin_model::class);
+		$mod->set_user($_SESSION['xuid']);
 		$view->content->plugged = $mod->get_installed($id_area);
 
 		$view->content->uninstall = AdminUtils_helper::get_ulevel(1, $_SESSION['xuid'], '_module_uninstall');
@@ -86,7 +90,7 @@ class Modules_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level($id_area, 'modules', $id, $what);
 		if (is_null($msg))
 		{
-			$plugin = new X4Plugin_model();
+			$plugin = $this->container->make(X4Plugin_model::class);
 			$result = $plugin->update($id, array($what => $value));
 
 			$this->dict->get_words();
@@ -110,7 +114,8 @@ class Modules_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('modules', 'form'));
 
-		$mod = new X4Plugin_model();
+		$mod = $this->container->make(X4Plugin_model::class);
+		$mod->set_user($_SESSION['xuid']);
 		$item = $mod->get_by_id($id);
 
 		$form_fields = new X4Form_core('module/module_config');
@@ -157,7 +162,8 @@ class Modules_controller extends X3ui_controller
 
 		if (is_null($msg))
 		{
-			$mod = new X4Plugin_model();
+			$mod = $this->container->make(X4Plugin_model::class);
+			$mod->set_user($_SESSION['xuid']);
 			$params = $mod->get_param($_post['xrif'], $_post['id_area']);
 
 			$sql = [];
@@ -217,7 +223,7 @@ class Modules_controller extends X3ui_controller
 		{
 			$this->dict->get_words();
 
-			$mod = new X4Plugin_model();
+			$mod = $this->container->make(X4Plugin_model::class);
 			$result = $mod->install($id_area, $plugin_name);
 
 			// the result is an array only if an error occurred
@@ -238,11 +244,11 @@ class Modules_controller extends X3ui_controller
 				if ($result)
 				{
 					// add permission
-					$mod = new Permission_model();
+					$mod = $this->container->make(Permission_model::class);
 					$mod->refactory($_SESSION['xuid']);
 
 					// refresh deep, xpos and ordinal for each lang in admin area
-					$mod = new Menu_model();
+					$mod = $this->container->make(Menu_model::class);
                     $languages = $mod->get_languages(1);
                     foreach($languages as $lang)
                     {
@@ -267,7 +273,7 @@ class Modules_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'modules'));
 
-		$mod = new X4Plugin_model();
+		$mod = $this->container->make(X4Plugin_model::class);
 		$item = $mod->get_by_id($id, 'modules', 'id, id_area, name');
 
 		$fields = [];
@@ -302,7 +308,7 @@ class Modules_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level($item->id_area, 'modules', $item->id, 'delete');
 		if (is_null($msg))
 		{
-			$mod = new X4Plugin_model();
+			$mod = $this->container->make(X4Plugin_model::class);
 			$result = $mod->uninstall($item->id);
 
 			// check uninstalling
@@ -358,7 +364,7 @@ class Modules_controller extends X3ui_controller
 		// Comment the next row to enable the method
 		die('Operation disabled!');
 
-		$mod = new X4Plugin_model();
+		$mod = $this->container->make(X4Plugin_model::class);
 
 		$res = $mod->duplicate_modules_lang($id_area, $old_lang, $new_lang);
 

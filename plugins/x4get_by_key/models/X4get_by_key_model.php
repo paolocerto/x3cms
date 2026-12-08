@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class X4get_by_key_model extends X4Model_core
 	 * Constructor
 	 * set the default table
 	 */
-	public function __construct()
+	public function __construct(string $db = 'default')
 	{
-		parent::__construct('articles');
+		parent::__construct('articles', $db);
 	}
 
 	/**
@@ -103,8 +106,8 @@ class X4get_by_key_model extends X4Model_core
                     id_area = '.$id_area.' AND
                     lang = '.$this->db->escape($lang).' AND
                     xon = 1 AND
-                    date_in <= NOW() AND
-                    (date_out = 0 OR date_out >= NOW())
+                    date_in <= '.time().' AND
+                    (date_out = 0 OR date_out >= '.time().')
 				GROUP BY xkeys
 				ORDER BY xkeys ASC');
 	}
@@ -125,7 +128,7 @@ class X4get_by_key_model extends X4Model_core
 				(
 				SELECT *
 				FROM articles
-				WHERE id_area = '.$id_area.' AND lang = '.$this->db->escape($lang).' AND xon = 1 AND date_in <= NOW() AND (date_out = 0 OR date_out >= NOW()) ORDER BY date_in DESC, updated DESC
+				WHERE id_area = '.$id_area.' AND lang = '.$this->db->escape($lang).' AND xon = 1 AND date_in <= '.time().' AND (date_out = 0 OR date_out >= '.time().') ORDER BY date_in DESC, updated DESC
 				) a
 			WHERE a.xkeys = '.$this->db->escape($key).' AND a.tags LIKE '.$this->db->escape('%'.$tag.'%').'
 			GROUP BY a.bid
@@ -160,8 +163,8 @@ class X4get_by_key_model extends X4Model_core
                         id_area = '.$id_area.' AND
                         lang = '.$this->db->escape($lang).' AND
                         xon = 1 AND
-                        date_in <= NOW() AND
-                        (date_out = 0 OR date_out >= NOW())
+                        date_in <= '.time().' AND
+                        (date_out = 0 OR date_out >= '.time().')
                     GROUP BY bid
                     ) b ON b.id = a.id AND b.bid = a.bid
                 WHERE a.xkeys = '.$this->db->escape($key).'
@@ -203,8 +206,8 @@ class X4get_by_key_model extends X4Model_core
                         id_area = '.$id_area.' AND
                         lang = '.$this->db->escape($lang).' AND
                         xon = 1 AND
-                        date_in <= NOW() AND
-                        (date_out = 0 OR date_out >= NOW())
+                        date_in <= '.time().' AND
+                        (date_out = 0 OR date_out >= '.time().')
                     GROUP BY bid
                     ) b ON b.id = a.id AND b.bid = a.bid
 				WHERE
@@ -237,8 +240,8 @@ class X4get_by_key_model extends X4Model_core
                                 FROM articles
                                 WHERE
                                     xon = 1 AND
-                                    date_in <= NOW() AND
-                                    (date_out = 0 OR date_out >= NOW())
+                                    date_in <= '.time().' AND
+                                    (date_out = 0 OR date_out >= '.time().')
                                 GROUP BY bid
                                 ) b ON b.id = a.id AND b.bid = a.bid
                             WHERE
@@ -261,8 +264,8 @@ class X4get_by_key_model extends X4Model_core
                                 FROM articles
                                 WHERE
                                     xon = 1 AND
-                                    date_in <= NOW() AND
-                                    (date_out = 0 OR date_out >= NOW())
+                                    date_in <= '.time().' AND
+                                    (date_out = 0 OR date_out >= '.time().')
                                 GROUP BY bid
                                 ) b ON b.id = a.id AND b.bid = a.bid
                             WHERE
@@ -320,8 +323,8 @@ class X4get_by_key_model extends X4Model_core
                     FROM articles
                     WHERE
                         xon = 1 AND
-                        date_in <= NOW() AND
-                        (date_out = 0 OR date_out >= NOW())
+                        date_in <= '.time().' AND
+                        (date_out = 0 OR date_out >= '.time().')
                     GROUP BY bid
                 ) b ON b.id = a.id AND b.bid = a.bid
                 WHERE p.xon = 1 AND
@@ -340,8 +343,8 @@ class X4get_by_key_model extends X4Model_core
                     FROM articles
                     WHERE
                         xon = 1 AND
-                        date_in <= NOW() AND
-                        (date_out = 0 OR date_out >= NOW())
+                        date_in <= '.time().' AND
+                        (date_out = 0 OR date_out >= '.time().')
                     GROUP BY bid
                 ) b ON b.id = a.id AND b.bid = a.bid
                 WHERE p.xon = 1 AND

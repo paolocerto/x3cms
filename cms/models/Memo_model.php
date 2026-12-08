@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -30,8 +32,8 @@ class Memo_model extends X4Model_core
 	public function get_memos(string $url, int $id_user) : array
 	{
 		return $this->db->query('SELECT m.*,
-                IF (u.id IS NULL, \'Unknown\', u.username) AS author,
-                IF (u.id IS NULL, \'nomail\', u.mail) AS email
+                CASE WHEN u.id IS NULL THEN \'Unknown\' ELSE u.username END AS author,
+                CASE WHEN u.id IS NULL THEN \'nomail\' ELSE u.mail END AS email
 			FROM memos m
             LEFT JOIN users u ON u.id = m.xuid
 			WHERE m.url = '.$this->db->escape($url).' AND

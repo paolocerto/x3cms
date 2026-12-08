@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -86,13 +89,13 @@ class X3form_builder_model extends X4Model_core
 		    ? ' AND x.xon = 1'
 		    : '';
 
-		return $this->db->query('SELECT DISTINCT x.*, COUNT(r.id) AS n, IF(pr.id IS NULL, u.level, pr.level) AS level
+		return $this->db->query('SELECT DISTINCT x.*, COUNT(r.id) AS n, CASE WHEN pr.id IS NULL THEN u.level ELSE pr.level END AS level
 			FROM x3_forms x
 			LEFT JOIN x3_forms_results r ON r.id_form = x.id AND r.xon = 0
             JOIN uprivs u ON u.id_area = x.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('x3_forms').'
 			LEFT JOIN privs pr ON pr.id_who = u.id_user AND pr.what = u.privtype AND pr.id_what = x.id
 			WHERE x.id_area = '.$id_area.' AND x.lang = '.$this->db->escape($lang).$where.'
-			GROUP BY x.id
+			GROUP BY x.id, pr.id, u.level, pr.level
 			ORDER BY x.name ASC');
 	}
 
@@ -101,12 +104,12 @@ class X3form_builder_model extends X4Model_core
 	 */
 	public function get_form_fields(int $id_area, string $lang, int $id_form) : array
 	{
-		return $this->db->query('SELECT DISTINCT x.*, IF(pr.id IS NULL, u.level, pr.level) AS level
+		return $this->db->query('SELECT DISTINCT x.*, CASE WHEN pr.id IS NULL THEN u.level ELSE pr.level END AS level
 			FROM x3_forms_fields x
             JOIN uprivs u ON u.id_area = x.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('x3_forms_fields').'
 			LEFT JOIN privs pr ON pr.id_who = u.id_user AND pr.what = u.privtype AND pr.id_what = x.id
 			WHERE x.id_form = '.$id_form.' AND x.id_area = '.$id_area.' AND x.lang = '.$this->db->escape($lang).'
-			GROUP BY x.id
+			GROUP BY x.id, pr.id, u.level, pr.level
 			ORDER BY x.xpos ASC');
 	}
 
@@ -115,12 +118,12 @@ class X3form_builder_model extends X4Model_core
 	 */
 	public function get_form_results(int $id_area, string $lang, int $id_form) : array
 	{
-		return $this->db->query('SELECT DISTINCT x.*, IF(pr.id IS NULL, u.level, pr.level) AS level
+		return $this->db->query('SELECT DISTINCT x.*, CASE WHEN pr.id IS NULL THEN u.level ELSE pr.level END AS level
 			FROM x3_forms_results x
             JOIN uprivs u ON u.id_area = x.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('x3_forms_results').'
 			LEFT JOIN privs pr ON pr.id_who = u.id_user AND pr.what = u.privtype AND pr.id_what = x.id
 			WHERE x.id_form = '.$id_form.' AND x.id_area = '.$id_area.' AND x.lang = '.$this->db->escape($lang).'
-			GROUP BY x.id
+			GROUP BY x.id, pr.id, u.level, pr.level
 			ORDER BY x.id DESC');
 	}
 
@@ -129,12 +132,12 @@ class X3form_builder_model extends X4Model_core
 	 */
 	public function get_blacklist(int $id_area, string $lang) : array
 	{
-		return $this->db->query('SELECT DISTINCT x.*, IF(pr.id IS NULL, u.level, pr.level) AS level
+		return $this->db->query('SELECT DISTINCT x.*, CASE WHEN pr.id IS NULL THEN u.level ELSE pr.level END AS level
 			FROM x3_forms_blacklist x
             JOIN uprivs u ON u.id_area = x.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('x3_forms_blacklist').'
 			LEFT JOIN privs pr ON pr.id_who = u.id_user AND pr.what = u.privtype AND pr.id_what = x.id
 			WHERE x.id_area = '.$id_area.' AND x.lang = '.$this->db->escape($lang).'
-			GROUP BY x.id
+			GROUP BY x.id, pr.id, u.level, pr.level
 			ORDER BY x.name ASC');
 	}
 

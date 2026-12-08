@@ -1,4 +1,9 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use DateInterval;
+use DatePeriod;
+use DateTime;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -150,7 +155,7 @@ class X4Time_helper
 	 * @param string	format
 	 * @return string	modified datetime
 	 */
-	public static function reformat($date, $old_format = 'Y-m-d', $new_format = 'd-m-Y')
+	public static function reformat(string $date, string $old_format = 'Y-m-d', string $new_format = 'd-m-Y'): string
 	{
 		$date = str_replace(array('/', '\\', '-', '.'), '-', trim($date));
 		$old_format = str_replace(array('/', '\\', '-', '.'), '-', $old_format);
@@ -172,7 +177,7 @@ class X4Time_helper
      * @param string	$sep
 	 * @return string	date
 	 */
-	public static function change_date($date, $sep = '-')
+	public static function change_date(string $date, string $sep = '-'): string
 	{
 		return self::reformat($date, 'Y-m-d', str_replace('-' , $sep, 'd-m-Y'));
 	}
@@ -185,7 +190,7 @@ class X4Time_helper
 	 * @param string	format
 	 * @return string	parsed datetime
 	 */
-	public static function parse_date($date, $old_format)
+	public static function parse_date(string $date, string $old_format): array|false
 	{
 		return date_parse_from_format($old_format, $date);
 	}

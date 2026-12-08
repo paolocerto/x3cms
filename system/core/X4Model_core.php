@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -26,12 +29,27 @@ abstract class X4Model_core
      */
 	protected $db;
 
+    protected $type;
+
 	protected $table;
 
 	/**
 	 * Logs are disabled as default
 	 */
 	protected $log = false;
+
+	/**
+	 * Current user ID — set via set_user().
+	 * Zero means "not yet set"; uid() falls back to $_SESSION in that case
+	 * so existing controllers keep working without modification.
+	 */
+	protected int $uid = 0;
+
+	/**
+	 * Current user privilege level — set via set_level().
+	 * Zero means "not yet set"; level() falls back to $_SESSION['level'].
+	 */
+	protected int $level = 0;
 
 	/**
 	 * Shift is used to shift IDs on
@@ -41,14 +59,44 @@ abstract class X4Model_core
 	/**
 	 * Loads the database instance, if the database is not already loaded
 	 */
+	/**
+	 * Test-only DB override.
+	 * Set via X4Model_core::setTestDb($stub) in setUp() and clear in tearDown().
+	 * When non-null every newly constructed model uses this instead of the driver singleton,
+	 * so no DB config or Docker is needed for unit tests.
+	 */
+	private static ?object $testDb = null;
+
+	/**
+	 * Override the DB connection for all subsequent model instantiations.
+	 * Intended exclusively for unit tests. Pass null to clear.
+	 *
+	 * Usage:
+	 *   protected function setUp(): void { X4Model_core::setTestDb(new X4StubDb()); }
+	 *   protected function tearDown(): void { X4Model_core::setTestDb(null); }
+	 */
+	public static function setTestDb(?object $db): void
+	{
+		self::$testDb = $db;
+	}
+
 	public function __construct(string $table_name, string $db_name = 'default', string $adb = '')
 	{
+        $this->type = X4Core_core::$db[$db_name]['db_type'];
         $this->table = $table_name;
         $this->db_name = $db_name;
-        // set the driver
-        $driver = 'X4'.X4Core_core::$db[$db_name]['db_type'].'_driver';
-        // get or create the driver instance
-        $this->db = $driver::instance($db_name);
+
+        if (self::$testDb !== null)
+        {
+            // Unit-test path: use the globally-set stub, skip the real driver
+            $this->db = self::$testDb;
+        }
+        else
+        {
+            // Normal production path: get or create the driver instance
+            $driver = __NAMESPACE__.'\\X4'.X4Core_core::$db[$db_name]['db_type'].'_driver';
+            $this->db = $driver::instance($db_name);
+        }
 	}
 
 	/**
@@ -101,6 +149,31 @@ abstract class X4Model_core
 		$this->log = $status;
 	}
 
+	/**
+	 * Bind the active user ID to this model instance.
+	 * Only needed before methods that JOIN against uprivs/privs.
+	 * Returns $this for fluent use:
+	 *   $list = (new Language_model())->set_user($_SESSION['xuid'])->get_languages();
+	 * In tests, pass any integer to avoid needing a real session.
+	 */
+	final public function set_user(int $uid): static
+	{
+		$this->uid = $uid;
+		return $this;
+	}
+
+	/**
+	 * Bind the user privilege level to this model instance.
+	 * Only needed before methods that filter results by the caller's level.
+	 * Returns $this for fluent use:
+	 *   $mod->set_level($_SESSION['level'])->get_levels();
+	 */
+	final public function set_level(int $level): static
+	{
+		$this->level = $level;
+		return $this;
+	}
+
     /**
 	 * Get DB name
 	 */
@@ -150,7 +223,7 @@ abstract class X4Model_core
             $c = [];
             foreach ($criteria as $k => $v)
             {
-                $c[] = addslashes($k).' = '.$this->db->escape($v);
+                $c[] = $k.' = '.$this->db->escape($v);
             }
             $w = ' WHERE '.implode(' AND ', $c);
         }
@@ -179,7 +252,7 @@ abstract class X4Model_core
             $c = [];
             foreach ($criteria as $k => $v)
             {
-                $c[] = addslashes($k).' = '.$this->db->escape($v);
+                $c[] = $k.' = '.$this->db->escape($v);
             }
             $w = ' WHERE '.implode(' AND ', $c);
         }
@@ -202,7 +275,7 @@ abstract class X4Model_core
 	 * Get a row from a table
 	 * to prevent the loading of different models to make base calls and to optimize queries you can set table and fields
 	 */
-	final public function get_by_id(int $id, string $table = '', string $fields = '*') : stdClass
+	final public function get_by_id(int $id, string $table = '', string $fields = '*') : stdClass|false
 	{
 		$t = empty($table)
             ? $this->table
@@ -287,7 +360,7 @@ abstract class X4Model_core
                 ? str_replace(',', '.', floatval($v))
                 : $this->db->escape($v);
 
-            $update[] = addslashes($k).' = '.$this->db->escape($v);
+            $update[] = $k.' = '.$this->db->escape($v);
         }
 
         $sql = (in_array('updated', $field))
@@ -311,6 +384,11 @@ abstract class X4Model_core
 	 */
 	private function get_who() : int
 	{
+		if ($this->uid !== 0)
+		{
+			return $this->uid;
+		}
+
 	    if (isset($_SESSION['xuid']))
 	    {
 	        return $_SESSION['xuid'];
@@ -344,17 +422,18 @@ abstract class X4Model_core
 		$update = [];
         foreach ($data as $k => $v)
         {
+            $col = $k;
             if (in_array($k, $floats))
             {
-                $update[] = addslashes($k).' = '.str_replace(',', '.', floatval($v));
+                $update[] = $col.' = '.str_replace(',', '.', floatval($v));
             }
             elseif (in_array($k, $concat))
             {
-                $update[] = addslashes($k).' = CONCAT('.addslashes($k).', '.$v.')';
+                $update[] = $col.' = CONCAT('.$col.', '.$v.')';
             }
             else
             {
-                $update[] = addslashes($k).' = '.$this->db->escape($v);
+                $update[] = $col.' = '.$this->db->escape($v);
             }
         }
 
@@ -363,13 +442,13 @@ abstract class X4Model_core
         {
             foreach($conditions as $k => $v)
             {
-                $where[] = addslashes($k).' '.$v['relation'].' '.$this->db->escape($v['value']);
+                $where[] = $k.' '.$v['relation'].' '.$this->db->escape($v['value']);
             }
         }
 
         $where = (empty($where))
             ? ''
-            : ' AND '.implode(',', $where);
+            : ' AND '.implode(' AND ', $where);
 
         $res = $this->db->single_exec('UPDATE '.$t.'
             SET updated = \''.$this->now().'\', '.implode(',', $update).'
@@ -526,7 +605,7 @@ abstract class X3db_driver
 	{
 		if (!isset(self::$instances[$name]) && isset(X4Core_core::$db[$name]))
 		{
-            $driver = 'X4'.X4Core_core::$db[$name]['db_type'].'_driver';
+            $driver = 'X3CMS\\X4'.X4Core_core::$db[$name]['db_type'].'_driver';
             self::$instances[$name] = new $driver($name);
 		}
 		return self::$instances[$name];
@@ -535,42 +614,42 @@ abstract class X3db_driver
 	/**
 	 * Simple connect method to get the database queries up and running
 	 */
-	abstract function connect();
+	abstract function connect(): void;
 
 	/**
 	 * A primitive debug system
 	 */
-	abstract function print_error(string $sql, string $msg);
+	abstract function print_error(string $sql, string $msg): void;
 
 	/**
 	 * Runs a query and returns the result
 	 */
-	abstract public function query(string $sql);
+	abstract public function query(string $sql): mixed;
 
 	/**
 	 * Runs a query and returns the first result row
 	 */
-	abstract public function query_row(string $sql);
+	abstract public function query_row(string $sql): stdClass|false;
 
 	/**
 	 * Runs a query and returns the first value
 	 */
-	abstract public function query_var(string $sql);
+	abstract public function query_var(string $sql): mixed;
 
 	/**
 	 * Compiles an exec query and runs it
 	 */
-	abstract public function single_exec(string $sql);
+	abstract public function single_exec(string $sql): array;
 
 	/**
 	 * Compiles an array of exec query and runs it
 	 */
-	abstract public function multi_exec(array $sql);
+	abstract public function multi_exec(array $sql): array;
 
 	/**
 	 * Escapes a value for a query
 	 */
-	abstract public function escape(string $value);
+	abstract public function escape(string $value): string;
 
 	/**
 	 * Returns the last query run.
@@ -583,7 +662,7 @@ abstract class X3db_driver
 	/**
 	 * close db connection
 	 */
-	public function close()
+	public function close(): void
 	{
 		$this->link = null;
 	}

@@ -3,6 +3,6 @@
     "@wiris/mathtype-tinymce6": "^8.8.3"
   },
   "devDependencies": {
-    "tailwindcss": "^3.4.17"
+    "tailwindcss": "^3.4.19"
   }
 }

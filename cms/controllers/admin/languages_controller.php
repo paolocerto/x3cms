@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +21,9 @@ class Languages_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -48,8 +50,8 @@ class Languages_controller extends X3ui_controller
         $view->content = new X4View_core('languages/language_list');
         $view->content->page = $page;
 
-		$mod = new Language_model();
-		$view->content->languages = $mod->get_languages();
+		$mod = $this->container->make(Language_model::class);
+		$view->content->languages = $mod->set_user($_SESSION['xuid'])->get_languages();
 		$view->render(true);
 	}
 
@@ -71,7 +73,7 @@ class Languages_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'languages', $id, $what);
 		if (is_null($msg))
 		{
-			$lang = new Language_model();
+			$lang = $this->container->make(Language_model::class);
 			$result = $lang->update($id, array($what => $value));
 
 			$this->dict->get_words();
@@ -95,7 +97,7 @@ class Languages_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'languages'));
 
-		$mod = new Language_model();
+		$mod = $this->container->make(Language_model::class);
 		$item = ($id)
 			? $mod->get_by_id($id)
 			: new Lang_obj();
@@ -149,7 +151,7 @@ class Languages_controller extends X3ui_controller
 				'rtl' => intval(isset($_post['rtl']))
 			);
 
-			$lang = new Language_model();
+			$lang = $this->container->make(Language_model::class);
 
 			$check = $lang->exists($post, $id);
 			if ($check)
@@ -202,7 +204,7 @@ class Languages_controller extends X3ui_controller
 			die;
 		}
 
-		$mod = new Language_model();
+		$mod = $this->container->make(Language_model::class);
 		$item = $mod->get_by_id($id, 'languages', 'language');
 
         $view = new X4View_core('modal');
@@ -223,7 +225,7 @@ class Languages_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'languages', $_post['id'], 'delete');
 		if (is_null($msg))
 		{
-			$mod = new Language_model();
+			$mod = $this->container->make(Language_model::class);
 			$result = $mod->delete_lang($_post['id']);
 
 			$msg = AdminUtils_helper::set_msg($result);
@@ -248,7 +250,7 @@ class Languages_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'lang'));
 
-		$mod = new Language_model();
+		$mod = $this->container->make(Language_model::class);
         $languages = $mod->get_alanguages(1);
 
         $fields = [];
@@ -342,7 +344,7 @@ class Languages_controller extends X3ui_controller
 
 		if ($old_lang != $new_lang)
 		{
-			$mod = new Language_model();
+			$mod = $this->container->make(Language_model::class);
 
 			$chk1 = $mod->get_language_by_code($old_lang);
 			$chk2 = $mod->get_language_by_code($new_lang);

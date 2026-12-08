@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -76,7 +79,7 @@ class Permission_model extends X4Model_core
 	 */
 	private function get_id(int $id_area, int $id_user, string $what, int $id_what) : int
 	{
-		return (int) $this->db->query_var('SELECT IF (p.id IS NULL, 0, p.id) AS id
+		return (int) $this->db->query_var('SELECT CASE WHEN p.id IS NULL THEN 0 ELSE p.id END AS id
 			FROM uprivs u
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.id_area = u.id_area AND p.what = u.privtype
 			WHERE u.id_user = '.$id_user.' AND u.id_area = '.$id_area.' AND u.privtype = '.$this->db->escape($what).' AND p.id_what = '.$id_what);
@@ -85,9 +88,9 @@ class Permission_model extends X4Model_core
 	/**
 	 * Get user priv on an item
 	 */
-	public function get_priv(int $id_area, int $id_user, string $what, int $id_what) : stdClass
+	public function get_priv(int $id_area, int $id_user, string $what, int $id_what) : stdClass|false
 	{
-		return $this->db->query_row('SELECT IF(p.id IS NULL, 0, p.id) AS id, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query_row('SELECT CASE WHEN p.id IS NULL THEN 0 ELSE p.id END AS id, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM uprivs u
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.id_area = u.id_area AND p.what = u.privtype AND p.id_what = '.$id_what.'
 			WHERE u.id_user = '.$id_user.' AND u.id_area = '.$id_area.' AND u.privtype = '.$this->db->escape($what));
@@ -104,7 +107,7 @@ class Permission_model extends X4Model_core
 
         if ($id_what)
         {
-            return (int) $this->db->query_var('SELECT IF(p.id IS NULL, u.level, p.level) AS level
+            return (int) $this->db->query_var('SELECT CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
                 FROM uprivs u
                 LEFT JOIN privs p ON p.id_who = u.id_user AND p.id_area = u.id_area AND p.what = u.privtype AND p.id_what = '.$id_what.'
                 WHERE '.$where.' u.id_user = '.$id_user.' AND u.privtype = '.$this->db->escape($what));
@@ -131,9 +134,7 @@ class Permission_model extends X4Model_core
 	 */
 	public function get_levels() : array
 	{
-        $max_level = isset($_SESSION['level'])
-            ? $_SESSION['level']
-            : 4;
+        $max_level = $this->level ?: 4;
 
 		return $this->db->query('SELECT * FROM levels WHERE id <= '.intval($max_level).' ORDER BY id ASC');
 	}
@@ -302,7 +303,7 @@ class Permission_model extends X4Model_core
 	 */
 	private function get_privs(string $what, int $id_user, int $id_area) : array
 	{
-		return $this->db->query('SELECT IF(p.id IS NULL, 0, p.id) AS id, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT CASE WHEN p.id IS NULL THEN 0 ELSE p.id END AS id, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM uprivs u
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.id_area = u.id_area AND p.what = u.privtype
 			WHERE u.id_user = '.$id_user.' AND u.id_area = '.$id_area.' AND u.privtype = '.$this->db->escape($what));
@@ -523,6 +524,12 @@ class Permission_model extends X4Model_core
 			break;
 		default:
 
+			// Validate table name before interpolating into SQL (alphanumerics and underscores only)
+			if (!preg_match('/^[a-zA-Z0-9_]+$/', $table))
+			{
+				return [];
+			}
+
 			// modules and others generic tables
 			if (!in_array($table, $this->no_privs))
 			{
@@ -539,7 +546,12 @@ class Permission_model extends X4Model_core
 					if (substr($table, 0, 3) == 'x3_')
 					{
 						// is a plugin table, could be in another DB
-						$chk = $this->db->query('SHOW TABLES LIKE '.$this->db->escape($table));
+						// ANSI information_schema works for both MySQL and PostgreSQL
+						$chk = $this->db->query_var(
+							'SELECT COUNT(*) FROM information_schema.tables
+							 WHERE table_schema NOT IN (\'information_schema\', \'pg_catalog\')
+							 AND table_name = '.$this->db->escape($table)
+						);
 
 						if (!$chk)
 						{
@@ -690,17 +702,17 @@ class Permission_model extends X4Model_core
 		switch($table)
 		{
 		case 'articles':
-			$sql = 'SELECT a.id, a.name, CONCAT(c.name, \' - \', a.lang) AS description, IF (p.id IS NULL, u.level, p.level) AS level
+			$sql = 'SELECT a.id, a.name, CONCAT(c.name, \' - \', a.lang) AS description, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM articles a
 				JOIN contexts c ON c.code = a.code_context
 				JOIN uprivs u ON u.id_area = a.id_area AND u.privtype = \'articles\' AND u.id_user = '.$id_user.'
 				LEFT JOIN privs p ON p.what = u.privtype AND p.id_who = u.id_user AND p.id_what = a.id
 				WHERE a.id_area = '.$id_area.'
-				GROUP BY a.bid
+				GROUP BY a.id, a.name, a.lang, c.name, u.level, p.id, p.level
 				ORDER BY a.id ASC';
 			break;
 		case 'contexts':
-			$sql = 'SELECT c.id, c.name, c.lang AS description, IF (p.id IS NULL, u.level, p.level) AS level
+			$sql = 'SELECT c.id, c.name, c.lang AS description, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM contexts c
 				JOIN uprivs u ON u.id_area = c.id_area AND u.privtype = \'contexts\' AND u.id_user = '.$id_user.'
 				LEFT JOIN privs p ON p.what = u.privtype AND p.id_who = u.id_user AND p.id_what = c.id
@@ -709,7 +721,7 @@ class Permission_model extends X4Model_core
 				ORDER BY c.id ASC';
 			break;
 		case 'files':
-			$sql = 'SELECT c.id, c.name, c.alt AS description, IF (p.id IS NULL, u.level, p.level) AS level
+			$sql = 'SELECT c.id, c.name, c.alt AS description, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM files c
 				JOIN uprivs u ON u.id_area = c.id_area AND u.privtype = \'files\' AND u.id_user = '.$id_user.'
 				LEFT JOIN privs p ON p.what = u.privtype AND p.id_who = u.id_user AND p.id_what = c.id
@@ -718,7 +730,7 @@ class Permission_model extends X4Model_core
 				ORDER BY c.id ASC';
 			break;
 		case 'dictionary':
-			$sql = 'SELECT d.id, d.xkey AS name, d.what AS description, IF (p.id IS NULL, u.level, p.level) AS level
+			$sql = 'SELECT d.id, d.xkey AS name, d.what AS description, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM dictionary d
 				JOIN aprivs a ON a.id = '.$id_area.' AND a.area = d.area
 				JOIN uprivs u ON u.id_area = a.id_area AND u.privtype = \'dictionary\' AND u.id_user = '.$id_user.'
@@ -729,7 +741,7 @@ class Permission_model extends X4Model_core
 		case 'languages':
 			if ($id_area == 1)
 			{
-				$sql = 'SELECT l.id, l.code AS name, l.language AS description, IF (p.id IS NULL, u.level, p.level) AS level
+				$sql = 'SELECT l.id, l.code AS name, l.language AS description, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 					FROM languages l
 					JOIN uprivs u ON u.id_area = 1 AND u.privtype = \'languages\' AND u.id_user = '.$id_user.'
 					LEFT JOIN privs p ON p.what = u.privtype AND p.id_who = u.id_user AND p.id_what = l.id
@@ -739,7 +751,7 @@ class Permission_model extends X4Model_core
 			break;
 		case 'menus':
 		case 'templates':
-			$sql = 'SELECT t.id, t.name, CONCAT(ar.title, \' - \', th.description, \' - \', t.description) AS description, IF (p.id IS NULL, u.level, p.level) AS level
+			$sql = 'SELECT t.id, t.name, CONCAT(ar.title, \' - \', th.description, \' - \', t.description) AS description, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM '.$table.' t
 				JOIN themes th ON th.id = t.id_theme
 				LEFT JOIN areas ar ON ar.id_theme = th.id
@@ -750,7 +762,7 @@ class Permission_model extends X4Model_core
 				ORDER BY t.id ASC';
 			break;
 		case 'pages':
-			$sql = 'SELECT p.id, p.name, CONCAT(p.lang, \' - \', p.description) AS description, IF (pr.id IS NULL, u.level, pr.level) AS level
+			$sql = 'SELECT p.id, p.name, CONCAT(p.lang, \' - \', p.description) AS description, CASE WHEN pr.id IS NULL THEN u.level ELSE pr.level END AS level
 				FROM pages p
 				JOIN uprivs u ON u.id_area = p.id_area AND u.privtype = \'pages\' AND u.id_user = '.$id_user.'
 				LEFT JOIN privs pr ON pr.what = u.privtype AND pr.id_who = u.id_user AND pr.id_what = p.id
@@ -759,7 +771,7 @@ class Permission_model extends X4Model_core
 				ORDER BY p.lang ASC, p.ordinal ASC';
 			break;
 		case 'themes':
-			$sql = 'SELECT DISTINCT t.id, t.name, t.description, IF (p.id IS NULL, u.level, p.level) AS level
+			$sql = 'SELECT DISTINCT t.id, t.name, t.description, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM themes t
 				JOIN areas ar ON ar.id_theme = t.id
 				JOIN uprivs u ON u.id_area = ar.id AND u.privtype = \'themes\' AND u.id_user = '.$id_user.'
@@ -768,7 +780,7 @@ class Permission_model extends X4Model_core
 				ORDER BY t.id ASC';
 			break;
 		case 'users':
-			$sql = 'SELECT u.id, u.username AS name, CONCAT(g.description, \' - \', u.description) AS description, IF (p.id IS NULL, up.level, p.level) AS level
+			$sql = 'SELECT u.id, u.username AS name, CONCAT(g.description, \' - \', u.description) AS description, CASE WHEN p.id IS NULL THEN up.level ELSE p.level END AS level
 				FROM users u
 				JOIN xgroups g ON g.id = u.id_group
 				JOIN uprivs up ON up.id_area = g.id_area AND up.privtype = \'users\' AND up.id_user = '.$id_user.'
@@ -777,7 +789,7 @@ class Permission_model extends X4Model_core
 				ORDER BY u.id ASC';
 			break;
         case 'modules':
-            $sql = 'SELECT t.id, t.name, \'\' AS description, IF (p.id IS NULL, u.level, p.level) AS level
+            $sql = 'SELECT t.id, t.name, \'\' AS description, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM '.$table.' t
 				JOIN uprivs u ON u.id_area = t.id_area AND u.privtype = \''.$table.'\' AND u.id_user = '.$id_user.'
 				LEFT JOIN privs p ON p.what = u.privtype AND p.id_who = u.id_user AND p.id_what = t.id
@@ -786,8 +798,13 @@ class Permission_model extends X4Model_core
 				ORDER BY t.id ASC';
             break;
 		default:
+			// Validate table name before interpolating into SQL (alphanumerics and underscores only)
+			if (!preg_match('/^[a-zA-Z0-9_]+$/', $table))
+			{
+				break;
+			}
 			// for generic tables and modules
-			$sql = 'SELECT t.id, t.name, t.description, IF (p.id IS NULL, u.level, p.level) AS level
+			$sql = 'SELECT t.id, t.name, t.description, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM '.$table.' t
 				JOIN uprivs u ON u.id_area = t.id_area AND u.privtype = \''.$table.'\' AND u.id_user = '.$id_user.'
 				LEFT JOIN privs p ON p.what = u.privtype AND p.id_who = u.id_user AND p.id_what = t.id

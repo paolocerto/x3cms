@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -42,12 +44,12 @@ class Category_model extends X4Model_core
                 $where = ' AND c.tag = '.$this->db->escape($tag);
         }
 
-		return $this->db->query('SELECT c.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT c.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM categories c
-			JOIN uprivs u ON u.id_area = c.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('categories').'
+			JOIN uprivs u ON u.id_area = c.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('categories').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = c.id
 			WHERE c.id_area = '.$id_area.' AND c.lang = '.$this->db->escape($lang).$where.'
-			GROUP BY c.id
+			GROUP BY c.id, p.id, u.level, p.level
 			ORDER BY c.name ASC, c.tag ASC');
 	}
 

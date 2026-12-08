@@ -367,6 +367,7 @@ function xmodal() {
             this.modal = true;
             fetch(url, {
                 method: "GET",
+                cache: "no-store",
                 headers: { "Content-Type": "text/html" }
             })
             .then(res => res.text())
@@ -686,11 +687,14 @@ function small_tiny(id_area, lang) {
         relative_urls : false,
         convert_urls: false,
         remove_script_host : false,
-        extended_valid_elements: "i[class]",
+        extended_valid_elements: '*[.*],i[class|style]',
         invalid_elements : "script",
         // Example content CSS (should be your site CSS)
 		importcss_append: true,
-        content_css : "/themes/"+theme+"/css/tinymce"+id_area+".css",
+        content_css : [
+            "/themes/"+theme+"/css/tinymce"+id_area+".css",
+            "/themes/"+theme+"/css/fa.all.min.css"
+        ],
 
         // Drop lists for link/image/media/template dialogs
 		//templates : root+"files/js/"+id_area+"/template", // this is deprecated
@@ -785,11 +789,14 @@ function tiny(id_area, lang, api_key) {
         remove_script_host : false,
 
         // required for wiris,
-        extended_valid_elements: '*[.*]',
+        extended_valid_elements: '*[.*],i[class|style]',
         invalid_elements : "script",
         // Example content CSS (should be your site CSS)
 		importcss_append: true,
-        content_css : "/themes/"+theme+"/css/tinymce"+id_area+".css",
+        content_css : [
+            "/themes/"+theme+"/css/tinymce"+id_area+".css",
+            "/themes/"+theme+"/css/fa.all.min.css"
+        ],
 
         // Drop lists for link/image/media/template dialogs
 		//templates : root+"files/js/"+id_area+"/template", // this is deprecated
@@ -915,7 +922,7 @@ function configurator() {
                         let tel = document.getElementById(e.name);
                         if (tel != null) {
                             val = tel.value;
-                            val = val.replace(/"/g, '');
+                            val = val.replace(/'/g, "\u2019");
                         } else {
                             val = "";
                         }

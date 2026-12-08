@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -28,7 +31,7 @@ class X4Site_model extends X4Model_core
 	/**
 	 * @var string	Language code
 	 */
-	public $lang = 'en';
+	public $lang;
 
 	/**
 	 * @var int	Time
@@ -51,17 +54,15 @@ class X4Site_model extends X4Model_core
 		X4Route_core::set_lang($this->area->lang);
 
 		// get site
-		$tmp = X4Route_core::$area != 'x3cli'
+		$this->data = X4Route_core::$area != 'x3cli'
                    ? $this->get_site_data($this->area->id)
                    : $this->get_site_data(1, false);
 
-		if (!is_object($this->area) || !is_object($tmp))
+		if (!is_object($this->area) || !is_object($this->data))
 		{
             header('Location: '.ROOT.'public/msg/message/_page_not_found');
 			die;
 		}
-
-        $this->data = $tmp;
 
 		// set now
 		$this->now = time();
@@ -84,7 +85,7 @@ class X4Site_model extends X4Model_core
 		{
             // we get the area even if not enabled     // .' AND a.xon = 1'
             $sql = 'SELECT t.name AS theme, a.id, a.id_theme, a.folder, a.private, a.xon,
-                l.title, IF (l2.id IS NULL, l.code, l2.code) AS lang
+                l.title, CASE WHEN l2.id IS NULL THEN l.code ELSE l2.code END AS lang
                 FROM themes t
                 JOIN areas a ON a.id_theme = t.id
                 JOIN alang l ON l.id_area = a.id AND l.xdefault = 1
@@ -150,10 +151,7 @@ class X4Site_model extends X4Model_core
 	 */
 	private function to_define(int $id_site) : void
 	{
-		$items = $this->db->query('SELECT UPPER(name) AS xkey, xvalue
-            FROM param
-            WHERE id_area = '.$id_site.' AND xrif = \'site\'');
-
+        $items = $this->get_param($id_site);
 		foreach ($items as $i)
 		{
 			if (!defined($i->xkey))
@@ -164,9 +162,9 @@ class X4Site_model extends X4Model_core
 	}
 
 	/**
-	 * Build area related object
+	 * Get site related settings
 	 */
-	public function get_param(int $id_site) : array
+	private function get_param(int $id_site) : array
 	{
 		// check APC
 		$c = (APC)
@@ -175,12 +173,9 @@ class X4Site_model extends X4Model_core
 
 		if ($c === false)
 		{
-            // '.intval($id_site).'
-			$c = $this->db->query('SELECT pa.*, IF(p.id IS NULL, u.level, p.level) AS level
-				FROM param pa
-				JOIN uprivs u ON u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('sites').'
-				LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = s.id
-				WHERE pa.xrif = \'site\' AND pa.id_area = '.$id_site.' ORDER BY pa.id ASC');
+            $c = $this->db->query('SELECT UPPER(name) AS xkey, xvalue
+                FROM param
+                WHERE id_area = '.$id_site.' AND xrif = \'site\'');
 
 			if (APC)
 			{
@@ -197,13 +192,27 @@ class X4Site_model extends X4Model_core
 	 */
 	public function get_page(string $url = 'home') : mixed
 	{
-		return $this->db->query_row('SELECT p.*, a.name AS area, a.private
-			FROM pages p
-			JOIN areas a ON a.id = p.id_area
-			WHERE a.id = '.intval($this->area->id).' AND
-				p.lang = '.$this->db->escape($this->area->lang).' AND
-				p.url = '.$this->db->escape($url).' AND
-				p.xon = 1');
+		// check APC — page rows change only when an editor saves, so safe to cache
+		$c = (APC)
+			? apcu_fetch(SITE.'page'.$this->area->id.$this->area->lang.$url)
+			: false;
+
+		if ($c === false)
+		{
+			$c = $this->db->query_row('SELECT p.*, a.name AS area, a.private
+				FROM pages p
+				JOIN areas a ON a.id = p.id_area
+				WHERE a.id = '.intval($this->area->id).' AND
+					p.lang = '.$this->db->escape($this->area->lang).' AND
+					p.url = '.$this->db->escape($url).' AND
+					p.xon = 1');
+
+			if (APC)
+			{
+				apcu_store(SITE.'page'.$this->area->id.$this->area->lang.$url, $c);
+			}
+		}
+		return $c;
 	}
 
 	/**
@@ -239,48 +248,87 @@ class X4Site_model extends X4Model_core
 
     /**
      * Get sections advanced
+     *
+     * Replaces the original per-bid query_row loop (N+1) with two queries:
+     *   1. Fetch all sections for the page (unchanged).
+     *   2. Fetch all needed articles in one bulk IN() query.
+     * Articles are then re-hydrated into their sections in memory.
      */
     private function section_advanced(int $id_page) : array
     {
-        // get active sections
+        // Query 1: all active sections for this page
         $items = $this->db->query('SELECT *
             FROM sections
             WHERE id_page = '.$id_page.' AND xon = 1
             ORDER BY progressive ASC');
 
+        if (empty($items))
+        {
+            return [];
+        }
+
+        // Pass 1: collect every bid that appears across all sections,
+        //         preserving per-section bid order for later re-hydration.
+        $all_escaped_bids = [];   // deduped, escaped, ready for IN()
+        $section_bids     = [];   // bid list keyed by section progressive
+
+        foreach ($items as $i)
+        {
+            $bids = (empty($i->articles))
+                ? []
+                : json_decode($i->articles, true);
+
+            $bids = is_array($bids) ? $bids : [];
+            $section_bids[$i->progressive] = $bids;
+
+            foreach ($bids as $bid)
+            {
+                // use bid as key so the list stays deduplicated
+                $all_escaped_bids[$bid] = $this->db->escape($bid);
+            }
+        }
+
+        // Query 2: fetch all articles in one round-trip
+        $article_map = [];
+        if (!empty($all_escaped_bids))
+        {
+            $id_area = $items[0]->id_area;   // all sections on a page share one area
+            $rows = $this->db->query(
+                'SELECT * FROM articles
+                 WHERE id_area = '.$id_area.'
+                   AND (code_context = 1 OR code_context = 2)
+                   AND bid IN ('.implode(',', $all_escaped_bids).')
+                   AND xon = 1
+                   AND date_in <= '.$this->now.'
+                   AND (date_out = 0 OR date_out >= '.$this->now.')
+                 ORDER BY id DESC'
+            );
+
+            // Index by bid — ORDER BY id DESC means the first row per bid
+            // is the one with the highest id, matching the original query_row behaviour.
+            foreach ($rows as $row)
+            {
+                if (!isset($article_map[$row->bid]))
+                {
+                    $article_map[$row->bid] = $row;
+                }
+            }
+        }
+
+        // Pass 2: rebuild the sections structure preserving original bid order
         $sections = [];
         foreach ($items as $i)
         {
-            // get section's settings
             $settings = (empty($i->settings))
                 ? []
                 : json_decode($i->settings, true);
 
             $articles = [];
-            // get bids
-            $bids = empty($i->articles)
-                ? []
-                : json_decode($i->articles, true);
-
-            if (is_array($bids) && !empty($bids))
+            foreach ($section_bids[$i->progressive] as $bid)
             {
-                foreach ($bids as $bid)
+                if (isset($article_map[$bid]))
                 {
-                    // get articles
-                    $article = $this->db->query_row('SELECT *
-                        FROM articles
-                        WHERE
-                            id_area = '.$i->id_area.' AND
-                            (code_context = 1 OR code_context = 2) AND
-                            bid = '.$this->db->escape($bid).' AND
-                            xon = 1 AND
-                            date_in <= '.$this->now.' AND (date_out = 0 OR date_out >= '.$this->now.')
-                            ORDER BY id DESC');
-
-                    if ($article)
-                    {
-                        $articles[] = $article;
-                    }
+                    $articles[] = $article_map[$bid];
                 }
             }
             $sections[$i->progressive] = array('a' => $articles, 's' => $settings);
@@ -354,7 +402,7 @@ class X4Site_model extends X4Model_core
 	 */
 	public function get_articles_by_key(int $id_area, string $lang, string $key) : array
 	{
-	    // check APC
+	    // check APC — use 'akey' prefix for both fetch and store
 		$c = (APC)
 			? apcu_fetch(SITE.'akey'.$id_area.$lang.$key)
 			: false;
@@ -377,10 +425,9 @@ class X4Site_model extends X4Model_core
                 WHERE a.xkeys = '.$this->db->escape($key).'
                 ORDER BY a.date_in DESC, a.id DESC');
 
-
 			if (APC)
 			{
-				apcu_store(SITE.'abid'.$id_area.$lang.$key, $c);
+				apcu_store(SITE.'akey'.$id_area.$lang.$key, $c);
 			}
 		}
 		return $c;
@@ -391,9 +438,9 @@ class X4Site_model extends X4Model_core
 	 */
 	public function get_articles_by_context(int $id_area, string $lang, string $context) : array
 	{
-		// check APC
+		// check APC — use 'actx' prefix to avoid collision with get_articles_by_key ('akey')
 		$c = (APC)
-			? apcu_fetch(SITE.'akey'.$id_area.$lang.$context)
+			? apcu_fetch(SITE.'actx'.$id_area.$lang.$context)
 			: false;
 
 		if ($c === false)
@@ -417,7 +464,7 @@ class X4Site_model extends X4Model_core
 
 			if (APC)
 			{
-				apcu_store(SITE.'akey'.$id_area.$lang.$context, $c);
+				apcu_store(SITE.'actx'.$id_area.$lang.$context, $c);
 			}
 		}
 		return $c;
@@ -428,23 +475,37 @@ class X4Site_model extends X4Model_core
 	 */
 	public function get_categories_by_key(int $id_area, string $lang, string $key) : array
 	{
-		return $this->db->query('SELECT a.*, c.description AS ctg
-		    FROM articles a
-            JOIN (
-                SELECT MAX(id) AS id, bid
-                FROM articles
-                WHERE
-                    id_area = '.$id_area.' AND
-                    lang = '.$this->db->escape($lang).' AND
-                    xon = 1 AND
-                    date_in <= '.$this->time().' AND
-                    (date_out = 0 OR date_out >= '.$this->time().')
-                GROUP BY bid
-                ) b ON b.id = a.id AND b.bid = a.bid
-			JOIN categories c ON c.id_area = a.id_area AND c.lang = a.lang AND c.xon = 1 AND c.name = a.category
-			WHERE a.xkeys = '.$this->db->escape($key).'
-			GROUP BY c.id
-			ORDER BY c.name ASC');
+		// check APC
+		$c = (APC)
+			? apcu_fetch(SITE.'catkey'.$id_area.$lang.$key)
+			: false;
+
+		if ($c === false)
+		{
+			$c = $this->db->query('SELECT a.*, c.description AS ctg
+			    FROM articles a
+                JOIN (
+                    SELECT MAX(id) AS id, bid
+                    FROM articles
+                    WHERE
+                        id_area = '.$id_area.' AND
+                        lang = '.$this->db->escape($lang).' AND
+                        xon = 1 AND
+                        date_in <= '.$this->time().' AND
+                        (date_out = 0 OR date_out >= '.$this->time().')
+                    GROUP BY bid
+                    ) b ON b.id = a.id AND b.bid = a.bid
+				JOIN categories c ON c.id_area = a.id_area AND c.lang = a.lang AND c.xon = 1 AND c.name = a.category
+				WHERE a.xkeys = '.$this->db->escape($key).'
+				GROUP BY c.id
+				ORDER BY c.name ASC');
+
+			if (APC)
+			{
+				apcu_store(SITE.'catkey'.$id_area.$lang.$key, $c);
+			}
+		}
+		return $c;
 	}
 
 	/**
@@ -452,23 +513,37 @@ class X4Site_model extends X4Model_core
 	 */
 	public function get_categories_by_context(int $id_area, string $lang, string $context) : array
 	{
-		return $this->db->query('SELECT a.*, c.description AS ctg
-		    FROM articles a
-            JOIN (
-                SELECT MAX(id) AS id, bid
-                FROM articles
-                WHERE
-                    id_area = '.$id_area.' AND
-                    lang = '.$this->db->escape($lang).' AND
-                    xon = 1 AND
-                    date_in <= '.$this->time().' AND
-                    (date_out = 0 OR date_out >= '.$this->time().')
-                GROUP BY bid
-                ) b ON b.id = a.id AND b.bid = a.bid
-			JOIN categories c ON c.id_area = a.id_area AND c.lang = a.lang AND c.xon = 1 AND c.name = a.category
-			JOIN contexts o ON o.xkey = '.$this->db->escape($context).' AND o.id_area = a.id_area AND o.lang = a.lang AND o.xon = 1 AND o.code = a.code_context
-			GROUP BY c.id
-			ORDER BY c.name ASC');
+		// check APC — use 'catctx' prefix to avoid collision with get_categories_by_key ('catkey')
+		$c = (APC)
+			? apcu_fetch(SITE.'catctx'.$id_area.$lang.$context)
+			: false;
+
+		if ($c === false)
+		{
+			$c = $this->db->query('SELECT a.*, c.description AS ctg
+			    FROM articles a
+                JOIN (
+                    SELECT MAX(id) AS id, bid
+                    FROM articles
+                    WHERE
+                        id_area = '.$id_area.' AND
+                        lang = '.$this->db->escape($lang).' AND
+                        xon = 1 AND
+                        date_in <= '.$this->time().' AND
+                        (date_out = 0 OR date_out >= '.$this->time().')
+                    GROUP BY bid
+                    ) b ON b.id = a.id AND b.bid = a.bid
+				JOIN categories c ON c.id_area = a.id_area AND c.lang = a.lang AND c.xon = 1 AND c.name = a.category
+				JOIN contexts o ON o.xkey = '.$this->db->escape($context).' AND o.id_area = a.id_area AND o.lang = a.lang AND o.xon = 1 AND o.code = a.code_context
+				GROUP BY c.id
+				ORDER BY c.name ASC');
+
+			if (APC)
+			{
+				apcu_store(SITE.'catctx'.$id_area.$lang.$context, $c);
+			}
+		}
+		return $c;
 	}
 
 	/**
@@ -493,8 +568,8 @@ class X4Site_model extends X4Model_core
 			// privs
 			if ($this->area->id == 1)
 			{
-				$level = ', IF (p.id IS NULL, u.level, p.level) AS level';
-				$page_privs = 'JOIN uprivs u ON u.id_area = pa.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND pa.xid IN (u.privtype , \'base\', \'modules\')
+				$level = ', CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level';
+				$page_privs = 'JOIN uprivs u ON u.id_area = pa.id_area AND u.id_user = '.$this->uid.' AND pa.xid IN (u.privtype , \'base\', \'modules\')
 					LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = pa.id_menu AND p.level > 0';
 			}
 			else
@@ -519,7 +594,7 @@ class X4Site_model extends X4Model_core
 						pa.xon = 1 AND
 						pa.deep < '.$maxdeep.' AND
 						pa.hidden = 0
-					GROUP BY pa.id
+					GROUP BY pa.id'.($this->area->id == 1 ? ', p.id, u.level, p.level' : '').'
 					ORDER BY pa.ordinal ASC');
 			}
 
@@ -546,8 +621,8 @@ class X4Site_model extends X4Model_core
 			// privs
 			if ($id_area == 1)
 			{
-				$level = ', IF (p.id IS NULL, u.level, p.level) AS level';
-				$page_privs = 'JOIN uprivs u ON u.id_area = pa.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('pages').'
+				$level = ', CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level';
+				$page_privs = 'JOIN uprivs u ON u.id_area = pa.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('pages').'
 					LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = pa.id AND p.level > 0';
 			}
 			else
@@ -564,7 +639,7 @@ class X4Site_model extends X4Model_core
                     pa.xfrom = '.$this->db->escape($xfrom).' AND
                     pa.xon = 1 AND
                     pa.hidden = 0
-                GROUP BY pa.id
+                GROUP BY pa.id'.($id_area == 1 ? ', p.id, u.level, p.level' : '').'
                 ORDER BY pa.ordinal ASC');
 
 			if (APC)
@@ -592,7 +667,7 @@ class X4Site_model extends X4Model_core
 				WHERE id_area = '.intval($page->id_area).' AND
 					lang = '.$this->db->escape($page->lang).' AND
 					(ordinal = '.$this->db->escape($page->ordinal).' OR
-					INSTR('.$this->db->escape(substr($page->ordinal, 0, -4)).', ordinal) > 0) AND
+					POSITION(ordinal IN '.$this->db->escape(substr($page->ordinal, 0, -4)).') > 0) AND
 					(LENGTH(ordinal) < LENGTH('.$this->db->escape($page->ordinal).') OR id = '.intval($page->id).')
 				ORDER BY ordinal ASC');
 
@@ -661,7 +736,7 @@ class X4Site_model extends X4Model_core
 			}
 
 			$disabled = ($public)
-				? ' AND (SELECT SUM(p.xon) FROM pages p WHERE p.id_area = a.id_area AND p.lang = a.lang '.$phidden.$pwhere.' AND INSTR(a.ordinal, p.ordinal) > 0) = (a.deep + 1)'
+				? ' AND (SELECT SUM(p.xon) FROM pages p WHERE p.id_area = a.id_area AND p.lang = a.lang '.$phidden.$pwhere.' AND POSITION(p.ordinal IN a.ordinal) > 0) = (a.deep + 1)'
 				: '';
 
 			$c = $this->db->query('SELECT a.xfrom, a.url, a.name, a.title, a.description, a.ordinal, a.lang, a.id_menu, a.deep, a.fake
@@ -710,8 +785,8 @@ class X4Site_model extends X4Model_core
                     FROM articles
                     WHERE
                         xon = 1 AND
-                        date_in <= NOW() AND
-                        (date_out = 0 OR date_out >= NOW()) AND
+                        date_in <= '.$this->now.' AND
+                        (date_out = 0 OR date_out >= '.$this->now.') AND
                         ('.$where_c.')
                     GROUP BY bid
                 ) b ON b.id = a.id AND b.bid = a.bid
@@ -735,8 +810,8 @@ class X4Site_model extends X4Model_core
                     FROM articles
                     WHERE
                         xon = 1 AND
-                        date_in <= NOW() AND
-                        (date_out = 0 OR date_out >= NOW())
+                        date_in <= '.$this->now.' AND
+                        (date_out = 0 OR date_out >= '.$this->now.')
                         AND
 						('.$where_c.')
                     GROUP BY bid
@@ -780,8 +855,8 @@ class X4Site_model extends X4Model_core
 						a.date_in <= '.$this->now.' AND
 						(a.date_out = 0 OR a.date_out >= '.$this->now.') AND
 						a.module = '.$this->db->escape($modname).$where.'
-					GROUP BY a.bid
-					ORDER BY a.id DESC';
+					GROUP BY a.bid, p.url
+					ORDER BY MAX(a.id) DESC';
 
 			$c = (string) $this->db->query_var($sql);
 
@@ -855,9 +930,23 @@ class X4Site_model extends X4Model_core
 	 */
 	public function get_alang() : array
 	{
-		return $this->db->query('SELECT *
-            FROM alang
-            WHERE id_area = '.$this->area->id.' AND xon = 1
-            ORDER BY language ASC');
+		// check APC — language configuration rarely changes at runtime
+		$c = (APC)
+			? apcu_fetch(SITE.'alang'.$this->area->id)
+			: false;
+
+		if ($c === false)
+		{
+			$c = $this->db->query('SELECT *
+                FROM alang
+                WHERE id_area = '.$this->area->id.' AND xon = 1
+                ORDER BY language ASC');
+
+			if (APC)
+			{
+				apcu_store(SITE.'alang'.$this->area->id, $c);
+			}
+		}
+		return $c;
 	}
 }

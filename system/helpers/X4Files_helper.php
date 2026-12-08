@@ -1,4 +1,8 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use Exception;
+use ZipArchive;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -44,7 +48,7 @@ class X4Files_helper
     /**
      * Get PHP version
      */
-	private static function phpv()
+	private static function phpv(): float
 	{
 		$v = explode('.', phpversion());
 		return floatval($v[0].'.'.$v[1]);
@@ -59,7 +63,7 @@ class X4Files_helper
 	/**
 	 * Get a code related to the file type
 	 */
-	public static function get_type(string $file, $folder = false)
+	public static function get_type(string $file, bool $folder = false): string|int|false
 	{
         $finfo = @new finfo(FILEINFO_MIME);
         $info = @$finfo->file($file);
@@ -125,7 +129,7 @@ class X4Files_helper
 	/**
 	 * Get a code related to the file type by file name
 	 */
-	public static function get_type_by_name(string $file, bool $folder = false)
+	public static function get_type_by_name(string $file, bool $folder = false): string|int|false
 	{
 		// get extension from file name
 		$ext = pathinfo($file, PATHINFO_EXTENSION);
@@ -192,7 +196,7 @@ class X4Files_helper
 	/**
 	 * Get the mimetype of a file
 	 */
-	public static function get_mime(string $file)
+	public static function get_mime(string $file): string
 	{
         $finfo = @new finfo(FILEINFO_MIME);
         $info = @$finfo->file($file);
@@ -217,7 +221,7 @@ class X4Files_helper
     /**
 	 * filter mimes array with mimes available in X3 CMS and return final file folder
 	 */
-	private static function filter_mime(array $mimes, mixed $file_type)
+	private static function filter_mime(array $mimes, mixed $file_type): string|false
 	{
         if (in_array($file_type, self::$bad_mimetypes))
         {
@@ -250,7 +254,7 @@ class X4Files_helper
 	 * File upload
 	 * Perform the upload with all required checks: file size, image size form images (crop and resize), check for overwrite and add prefixes, store the file inthe right folder
 	 */
-	public static function upload(string $file, string $path, string $prefix = '', array $limits = [MAX_W, MAX_H, 'NONE', MAX_IMG, MAX_DOC], array $mimes = [], bool $zip = false, bool $force_resize = false)
+	public static function upload(string $file, string $path, string $prefix = '', array $limits = [MAX_W, MAX_H, 'NONE', MAX_IMG, MAX_DOC], array $mimes = [], bool $zip = false, bool $force_resize = false): array|string|null
 	{
 		if (isset($_GET[$file]))
 		{
@@ -268,7 +272,7 @@ class X4Files_helper
     /**
      * Upload file trought XHR
      */
-	private static function gupload_file(string $file, string $path, string $prefix, int $zip, array $limits, array $mimes)
+	private static function gupload_file(string $file, string $path, string $prefix, int $zip, array $limits, array $mimes): string
 	{
 		$action = '';
 
@@ -374,7 +378,7 @@ class X4Files_helper
         array $mimes,
         bool $zip,
         bool $force_resize
-    )
+    ): array|string
 	{
 		$errors = [];
 		if (is_uploaded_file($_FILES[$file]['tmp_name']))
@@ -899,7 +903,7 @@ class X4Files_helper
 	 * @param array		the array color of the border
 	 * @return boolean
 	 */
-	public static function create_borded($src_img, $new_img, $w, $h, $border, $rgb = array(255, 0, 0))
+	public static function create_borded(string $src_img, string $new_img, int $w, int $h, int $border, array $rgb = [255, 0, 0]): bool
 	{
 		$tn = imagecreatefromjpeg($src_img);
 		imagesetthickness($tn, 2);
@@ -1179,7 +1183,7 @@ class X4Files_helper
 	/**
 	 * Delete a file
 	 */
-	public static function delete_file(string $path, string $name)
+	public static function delete_file(string $path, string $name): void
 	{
 		if (file_exists($path.$name))
 		{
@@ -1220,7 +1224,7 @@ class X4Files_helper
     /**
 	 * Extract a frame from a video
 	 */
-	public static function extract_frame(string $video, string $image_name, int $time, array $sizes = [])
+	public static function extract_frame(string $video, string $image_name, int $time, array $sizes = []): string|false
 	{
 		// get the command, if exists
 		$ffmpeg = str_replace(NL, '', self::command_exist('ffmpeg'));
@@ -1254,7 +1258,7 @@ class X4Files_helper
 	 /**
 	 * Extract a frame from a remote video
 	 */
-	public static function remote_video_frame(string $video, string $image_name, array $sizes = [])
+	public static function remote_video_frame(string $video, string $image_name, array $sizes = []): string|null
 	{
 		$frame = '';
 		$image_url = parse_url($video);
@@ -1296,6 +1300,7 @@ class X4Files_helper
 			return '';
 		}
 
+		return null;
 	}
 
     /**
@@ -1387,7 +1392,7 @@ class X4Files_helper
     /**
 	 * Set header
 	 */
-	public static function setHeader(string $filename, int $filesize)
+	public static function setHeader(string $filename, int $filesize): void
 	{
 		// disable caching
 		$now = gmdate("D, d M Y H:i:s");
@@ -1417,7 +1422,7 @@ class X4Files_helper
     /**
 	 * Return array as CSV file
 	 */
-	public static function get_csv(string $filename, array $items, bool $header = false)
+	public static function get_csv(string $filename, array $items, bool $header = false): void
 	{
 		$csv = tmpfile();
 		foreach ($items as $i)
@@ -1474,7 +1479,7 @@ class X4Files_helper
 	/**
 	 * Copy file from
 	 */
-	public static function copy_file_from(string $old_file, string $path)
+	public static function copy_file_from(string $old_file, string $path): string|null
 	{
 		if (file_exists($old_file) && !empty($path))
 		{
@@ -1633,12 +1638,12 @@ class Upload_file_xhr
 		return $check;
     }
 
-	public function get_name($field)
+	public function get_name(string $field): string
 	{
     	return $_GET[$field];
     }
 
-    public function get_size()
+    public function get_size(): int
     {
         return (isset($_SERVER["CONTENT_LENGTH"]))
             ? (int)$_SERVER["CONTENT_LENGTH"]

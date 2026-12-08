@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class Users_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -49,8 +52,8 @@ class Users_controller extends X3ui_controller
 		$view->content = new X4View_core('users/group_list');
 		$view->content->page = $page;
 
-		$mod = new Group_model();
-		$view->content->groups = $mod->get_groups();
+		$mod = $this->container->make(Group_model::class);
+		$view->content->groups = $mod->set_user($_SESSION['xuid'])->get_groups();
 		$view->render(true);
 	}
 
@@ -62,7 +65,8 @@ class Users_controller extends X3ui_controller
 		// load dictionaries
 		$this->dict->get_wordarray(array('users'));
 
-		$mod = new User_model();
+		$mod = $this->container->make(User_model::class);
+		$mod->set_user($_SESSION['xuid'])->set_level($_SESSION['level']);
 
 		$group = $mod->get_var($id_group, 'xgroups', 'name');
 
@@ -94,8 +98,8 @@ class Users_controller extends X3ui_controller
         else
         {
             // get obj
-            $mod = new User_model();
-            $user = $mod->get_user_by_id($id);
+            $mod = $this->container->make(User_model::class);
+            $user = $mod->set_user($_SESSION['xuid'])->get_user_by_id($id);
 
             $statuses = AdminUtils_helper::statuses($user, ['xon', 'xlock']);
 
@@ -151,7 +155,7 @@ class Users_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'users', $id, $what);
 		if (is_null($msg))
 		{
-			$mod = new User_model();
+			$mod = $this->container->make(User_model::class);
 			$result = $mod->update($id, array($what => $value));
 
 			$this->dict->get_words();
@@ -177,8 +181,8 @@ class Users_controller extends X3ui_controller
 
 		AdminUtils_helper::chk_priv_level(1, 'users', $id, 'read');
 
-        $mod = new User_model();
-        $user = $mod->get_user_by_id($id);
+        $mod = $this->container->make(User_model::class);
+        $user = $mod->set_user($_SESSION['xuid'])->get_user_by_id($id);
 
 		$page = $this->get_page('users/detail');
 
@@ -195,7 +199,7 @@ class Users_controller extends X3ui_controller
         $view->content->page = $page;
         $view->content->user = $user;
 
-        $perm = new Permission_model();
+        $perm = $this->container->make(Permission_model::class);
         $view->content->aprivs = $perm->get_aprivs($id);
 		$view->render(true);
 	}
@@ -209,7 +213,7 @@ class Users_controller extends X3ui_controller
 
 		$lang = X4Route_core::$lang;
 
-		$mod = new User_model();
+		$mod = $this->container->make(User_model::class);
 		$user = ($id)
 			? $mod->get_by_id($id)
 			: new User_obj($id_group, $lang);
@@ -222,12 +226,13 @@ class Users_controller extends X3ui_controller
         $form_fields->group = $group;
         $form_fields->levels = $mod->get_levels();
 
-        $mod = new Language_model();
-        $form_fields->languages = $mod->get_languages();
+        $mod = $this->container->make(Language_model::class);
+        $form_fields->languages = $mod->set_user($_SESSION['xuid'])->get_languages();
 
-        $mod = new Permission_model();
+        $mod = $this->container->make(Permission_model::class);
         $form_fields->aprivs = $mod->get_aprivs($id);
-		$mod = new Area_model();
+		$mod = $this->container->make(Area_model::class);
+		$mod->set_user($_SESSION['xuid']);
         $form_fields->areas = $mod->get_areas($this->site->data->id, $group->id_area);
 
         $fields = $form_fields->render();
@@ -286,7 +291,7 @@ class Users_controller extends X3ui_controller
 			}
 
 			// check if an user with the same username or password already exists
-			$mod = new User_model();
+			$mod = $this->container->make(User_model::class);
 			$check = (boolean) $mod->exists($post['username'], $post['mail'], $id);
 			if ($check)
 			{
@@ -296,7 +301,7 @@ class Users_controller extends X3ui_controller
 			{
                 // for redirect
                 $where = '';
-			    $perm = new Permission_model();
+			    $perm = $this->container->make(Permission_model::class);
 				if ($id)
 				{
 					$result = $mod->update($id, $post);
@@ -339,7 +344,8 @@ class Users_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'groups', 'users'));
 
-		$mod = new Permission_model();
+		$mod = $this->container->make(Permission_model::class);
+		$mod->set_level($_SESSION['level']);
 
 		$user = $mod->get_by_id($id_user, 'users', 'id_group, username');
 
@@ -391,7 +397,7 @@ class Users_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'users', $_post['id'], 'manage');
 		if (is_null($msg))
 		{
-			$mod = new Permission_model();
+			$mod = $this->container->make(Permission_model::class);
 			$types = $mod->get_privtypes(1);
 
 			// check the differences
@@ -452,7 +458,7 @@ class Users_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'users', $id_user, 'manage');
 		if (is_null($msg))
 		{
-			$mod = new Permission_model();
+			$mod = $this->container->make(Permission_model::class);
 			$result = $mod->refactory($id_user, true);
 
 			$this->dict->get_words();
@@ -478,7 +484,7 @@ class Users_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'users', $id_user, 'manage');
 		if (is_null($msg))
 		{
-			$mod = new Permission_model();
+			$mod = $this->container->make(Permission_model::class);
 			$result = $mod->refactory($id_user);
 
 			$this->dict->get_words();
@@ -502,7 +508,8 @@ class Users_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'groups', 'users'));
 
-		$mod = new Permission_model();
+		$mod = $this->container->make(Permission_model::class);
+		$mod->set_level($_SESSION['level']);
 
 		// get area name
 		$area = $mod->get_by_id($id_area, 'areas', 'name');
@@ -573,7 +580,7 @@ function setForAll(val) {
 		$msg = AdminUtils_helper::chk_priv_level(1, 'users', $_post['id_user'], 'manage');
 		if (is_null($msg))
 		{
-			$mod = new Permission_model();
+			$mod = $this->container->make(Permission_model::class);
 
 			// handle _post
 			$c = 0;
@@ -619,7 +626,7 @@ function setForAll(val) {
 	{
 		$this->dict->get_wordarray(array('form', 'users'));
 
-        $user = new User_model();
+        $user = $this->container->make(User_model::class);
 		$item = $user->get_by_id($id, 'users', 'id, username, level');
 
 		$fields = [];
@@ -658,7 +665,7 @@ function setForAll(val) {
         }
         else
 		{
-			$mod = new User_model();
+			$mod = $this->container->make(User_model::class);
 			$result = $mod->delete($item->id);
 
 			$msg = AdminUtils_helper::set_msg($result);
@@ -667,7 +674,7 @@ function setForAll(val) {
 			{
 				AdminUtils_helper::delete_priv('users', $item->id);
 
-                $perm = new Permission_model();
+                $perm = $this->container->make(Permission_model::class);
 				$perm->deleting_by_user($item->id);
 
 				// set what update

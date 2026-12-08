@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class Templates_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -51,7 +54,8 @@ class Templates_controller extends X3ui_controller
 		$view->content->id_theme = $id_theme;
 		$view->content->theme = $theme_name;
 
-		$mod = new Template_model();
+		$mod = $this->container->make(Template_model::class);
+		$mod->set_user($_SESSION['xuid']);
 		// installed templates
 		$view->content->tpl_in = $mod->get_tpl_installed($id_theme);
 		// installable templates
@@ -67,7 +71,7 @@ class Templates_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'templates', $id, $what);
 		if (is_null($msg))
 		{
-			$mod = new Template_model();
+			$mod = $this->container->make(Template_model::class);
 			$result = $mod->update($id, array($what => $value));
 
 			$this->dict->get_words();
@@ -105,7 +109,7 @@ class Templates_controller extends X3ui_controller
         }
 		else
 		{
-			$mod = new Theme_model();
+			$mod = $this->container->make(Theme_model::class);
             $theme = $mod->get_var($id_theme, 'themes', 'name');
 
 			$form_fields = new X4Form_core('template/template_install');
@@ -151,7 +155,7 @@ class Templates_controller extends X3ui_controller
 				'sections' => $_post['sections']
 			);
 
-			$mod = new Template_model();
+			$mod = $this->container->make(Template_model::class);
 			$result = $mod->insert($post);
 
 			$msg = AdminUtils_helper::set_msg($result);
@@ -191,7 +195,7 @@ class Templates_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'templates'));
 
-		$mod = new Template_model();
+		$mod = $this->container->make(Template_model::class);
 		$item = $mod->get_by_id($id, 'templates', 'id, name, id_theme');
 
 		$fields = [];
@@ -228,7 +232,7 @@ class Templates_controller extends X3ui_controller
 
 		if (is_null($msg))
 		{
-			$mod = new Template_model();
+			$mod = $this->container->make(Template_model::class);
 			$result = $mod->uninstall($item->id);
 
 			if (is_array($result))
@@ -261,13 +265,13 @@ class Templates_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'template'));
 
-		$mod = new Template_model();
+		$mod = $this->container->make(Template_model::class);
 		$item = $mod->get_by_id($id, 'templates', 'id_theme, name, css, xlock');
 
 		// path to file
 		$file = ($what == 'template')
             ? PATH.'themes/'.$theme.'/templates/'.$item->name.'.php'
-            : PATH.'themes/'.$theme.'/css/'.$item->css.'.css';
+            : $_SERVER['DOCUMENT_ROOT'].'/themes/'.$theme.'/css/'.$item->css.'.css';
 
 		// build the form
 		$form_fields = new X4Form_core('template/template_edit');
@@ -356,7 +360,7 @@ class Templates_controller extends X3ui_controller
 
 			if ($check)
 			{
-                $mod = new Theme_model();
+                $mod = $this->container->make(Theme_model::class);
 				$theme = $mod->get_var($_post['id_theme'], 'themes', 'name');
 				$msg->update = array(
 					'element' => 'page',

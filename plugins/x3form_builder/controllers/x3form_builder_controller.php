@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -20,9 +22,9 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -30,11 +32,12 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
 	 * Default method
 	 * This method is required
 	 */
-	public function mod(int $id_area = 2, string $lang = '', int $pp = 0) : void
+	public function mod(int $id_area, string $lang = '', int $pp = 0) : void
 	{
 		$this->dict->get_wordarray(array('x3form_builder'));
 
-        $mod = new Area_model();
+        $mod = $this->container->make(Area_model::class);
+        $mod->set_user($_SESSION['xuid']);
 		list($id_area, $areas) = $mod->get_my_areas($this->site->data->id, $id_area);
 
 		$lang = (empty($lang))
@@ -62,7 +65,7 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
         $view->content->page = $page;
 		$view->content->pp = $pp;
 
-        $mod = new X3form_builder_model($this->site->data->db);
+        $mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 		$view->content->items = X4Pagination_helper::paginate($mod->get_forms($id_area, $lang, 2), $pp);
 
 		$view->content->id_area = $id_area;
@@ -136,7 +139,8 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
 		$view->content->id_form = $id_form;
         $view->content->domain = $this->site->data->domain;
 
-		$mod = new X3form_builder_model($this->site->data->db);
+		$mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
+        $mod->set_user($_SESSION['xuid']);
 
 		$view->content->form = $mod->get_by_id($id_form);
 		$view->content->items = $mod->get_form_fields($id_area, $lang, $id_form);
@@ -172,7 +176,9 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
             _MEMO
         ).$this->actions($id_area, $lang);
 
-        $mod = new X3form_builder_model($this->site->data->db);
+        $mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
+        $mod->set_user($_SESSION['xuid']);
+
 		$form = $mod->get_by_id($id_form, 'x3_forms', 'name');
 
 		$view->content = new X4View_core('x3form_results', 'x3form_builder');
@@ -195,7 +201,8 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
 	{
 		$this->dict->get_wordarray(array('x3form_builder'));
 
-        $mod = new Area_model();
+        $mod = $this->container->make(Area_model::class);
+        $mod->set_user($_SESSION['xuid']);
 		list($id_area, $areas) = $mod->get_my_areas($this->site->data->id, $id_area);
 
 		$lang = (empty($lang))
@@ -222,7 +229,8 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
         $view->areas = $areas;
         $view->url = 'x3form_builder/blacklist/XAREAX/XLANGX';
 
-        $mod = new X3form_builder_model($this->site->data->db);
+        $mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
+        $mod->set_user($_SESSION['xuid']);
 
 		$view->content = new X4View_core('x3form_blacklist', 'x3form_builder');
         $view->content->page = $page;
@@ -246,7 +254,7 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
 		$msg = AdminUtils_helper::chk_priv_level($id_area, 'x3_forms'.$table, $id, $what);
 		if (is_null($msg))
 		{
-			$mod = new X3form_builder_model($this->site->data->db);
+			$mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 			$result = $mod->update($id, array($what => $value), 'x3_forms'.$table);
 
 			$this->dict->get_words();
@@ -272,7 +280,7 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
 	{
 		$this->dict->get_wordarray(array('form', 'x3form_builder'));
 
-		$mod = new X3form_builder_model($this->site->data->db);
+		$mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 		$item = ($id)
 			? $mod->get_by_id($id)
 			: new Obj_form($id_area, $lang);
@@ -351,7 +359,7 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
             'mailto' => implode('|', $mailto)
         );
 
-        $mod = new X3form_builder_model($this->site->data->db);
+        $mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 
         $check = (boolean) $mod->form_exists($post['id_area'], $post['lang'], $post['name'], $_post['id']);
         if ($check)
@@ -361,9 +369,16 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
             exit;
         }
 
-        $result = ($_post['id'])
-            ? $mod->update($_post['id'], $post)
-            : $mod->insert($post);
+        if ($_post['id'])
+        {
+            $result = $mod->update($_post['id'], $post);
+        }
+        else
+        {
+            $post['xlock'] = 0;
+            $post['xon'] = 0;
+            $result = $mod->insert($post);
+        }
 
         $msg = AdminUtils_helper::set_msg($result);
 
@@ -389,7 +404,7 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
 	{
 		$this->dict->get_wordarray(array('form', 'x3form_builder'));
 
-		$mod = new X3form_builder_model($this->site->data->db);
+		$mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 		$item = $mod->get_by_id($id_form);
 
 		$form_fields = new X4Form_core('x3form_builder_duplicate', 'x3form_builder');
@@ -430,7 +445,7 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
 		$msg = AdminUtils_helper::chk_priv_level($_post['id_area'], '_x3form_creation', 0, 'create');
 		if (is_null($msg))
 		{
-			$mod = new X3form_builder_model($this->site->data->db);
+			$mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 			$item = $mod->get_by_id($_post['id_form']);
 
 			if ($item)
@@ -479,6 +494,7 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
 								'rule' => $i->rule,
 								'extra' => $i->extra,
 								'xpos' => $i->xpos,
+                                'xlock' => $i->xlock,
 								'xon' => 1
 							);
 							$result = $mod->insert($post_i, 'x3_forms_fields');
@@ -512,7 +528,7 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
 	{
 		$this->dict->get_wordarray(array('form', 'x3form_builder'));
 
-		$mod = new X3form_builder_model($this->site->data->db);
+		$mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 		$item = $mod->get_by_id($id_form, 'x3_forms', 'id, id_area, name');
 
 		$fields = [];
@@ -548,7 +564,7 @@ class X3form_builder_controller extends X3ui_controller implements X3plugin_cont
 	{
 		$this->dict->get_wordarray(array('form', 'x3form_builder'));
 
-		$mod = new X3form_builder_model($this->site->data->db);
+		$mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 		$item =  ($id)
 			? $mod->get_by_id($id, 'x3_forms_fields')
 			: new Obj_field($id_area, $lang, $id_form);
@@ -693,7 +709,7 @@ function checkRule(item) {
 				'extra' => htmlspecialchars_decode(stripslashes($_post['extra']))
             );
 
-			$mod = new X3form_builder_model($this->site->data->db);
+			$mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 
 			$check = (boolean) $mod->field_exists($post['id_form'], $post['name'], $_post['id']);
 			if ($check)
@@ -711,6 +727,8 @@ function checkRule(item) {
 					$xpos = intval($mod->get_max_pos('fields', 'id_form', $_post['id_form']));
 					$xpos++;
 					$post['xpos'] = $xpos;
+                    $post['xlock'] = 0;
+                    $post['xon'] = 0;
 					$result = $mod->insert($post, 'x3_forms_fields');
 				}
 				$msg = AdminUtils_helper::set_msg($result);
@@ -738,7 +756,7 @@ function checkRule(item) {
 		    $_post = X4Route_core::$input;
 			$elements = $_post['sort_order'];
 
-		    $mod = new X3form_builder_model($this->site->data->db);
+		    $mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 			$items = $mod->get_form_fields($id_area, $lang, $id_form);
 
 			$result = array(0, 1);
@@ -771,7 +789,7 @@ function checkRule(item) {
 	{
 		$this->dict->get_wordarray(array('form', 'x3form_builder', 'msg'));
 
-		$mod = new X3form_builder_model($this->site->data->db);
+		$mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 		$item = $mod->get_by_id($id_field, 'x3_forms_fields', 'id, id_area, name');
 
 		$fields = [];
@@ -810,7 +828,7 @@ function checkRule(item) {
         $level = AdminUtils_helper::chk_priv_level($id_area, 'x3_forms', $id_form, 'delete');
 		if (is_null($level))
         {
-            $mod = new X3form_builder_model($this->site->data->db);
+            $mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
             $form = $mod->get_by_id($id_form, 'x3_forms', 'name');
 
             $items = $mod->get_form_results($id_area, $lang, $id_form);
@@ -873,7 +891,7 @@ function checkRule(item) {
 	{
 		$this->dict->get_wordarray(array('form', 'x3form_builder'));
 
-        $mod = new X3form_builder_model($this->site->data->db);
+        $mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 		$item = $mod->get_by_id($id, 'x3_forms_results', 'id, id_area, updated');
 
 		$fields = [];
@@ -909,7 +927,7 @@ function checkRule(item) {
         $_post['bulk'] = json_decode($_post['bulk']);
 		if (!empty($_post) && isset($_post['bulk']) && is_array($_post['bulk']) && !empty($_post['bulk']))
 		{
-            $mod = new X3form_builder_model($this->site->data->db);
+            $mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 
             // NOTE: we here have only bulk_action = delete
             $result = [0, 1];
@@ -949,7 +967,7 @@ function checkRule(item) {
 	{
 		$this->dict->get_wordarray(array('form', 'x3form_builder'));
 
-		$mod = new X3form_builder_model($this->site->data->db);
+		$mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 		$item =  ($id)
 			? $mod->get_by_id($id, 'x3_forms_blacklist')
 			: new Obj_blackitem($id_area, $lang);
@@ -1007,7 +1025,7 @@ function checkRule(item) {
             // we could have more than one word to add to the blacklist separated new lines
             $items = explode(NL, str_replace("\r", '', $_post['name']));
 
-			$mod = new X3form_builder_model($this->site->data->db);
+			$mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 
             $n = sizeof($items);
             $counter = 0;
@@ -1029,6 +1047,7 @@ function checkRule(item) {
                     }
                     else
                     {
+                        $post['xlock'] = 0;
                         $result = $mod->insert($post, 'x3_forms_blacklist');
                     }
                 }
@@ -1062,7 +1081,7 @@ function checkRule(item) {
 	{
 		$this->dict->get_wordarray(array('form', 'x3form_builder'));
 
-        $mod = new X3form_builder_model($this->site->data->db);
+        $mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 		$item = $mod->get_by_id($id, 'x3_forms_blacklist', 'id, id_area, name');
 
 		$fields = [];
@@ -1101,7 +1120,7 @@ function checkRule(item) {
 		$msg = AdminUtils_helper::chk_priv_level($item->id_area, 'x3_forms'.$table, $item->id, 'delete');
 		if (is_null($msg))
 		{
-			$mod = new X3form_builder_model($this->site->data->db);
+			$mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
             $result = ($table == 'forms')
                 ? $mod->delete_form($item->id)
                 : $mod->delete($item->id, 'x3_forms'.$table);
@@ -1137,7 +1156,7 @@ function checkRule(item) {
 	 */
 	public function rewidget(string $title, int $id_area, string $area) : void
 	{
-        $mod = new X3form_builder_model($this->site->data->db);
+        $mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 		echo $mod->get_widget(urldecode($title), $id_area, urldecode($area), false);
 	}
 

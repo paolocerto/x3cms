@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -10,7 +12,7 @@
 
 // site/info
 
-echo '<table>
+echo '<table class="w-full">
 <thead>
     <tr>
         <th class="w-4">'._INFO_KEY.'</th>
@@ -38,4 +40,6 @@ echo '<table>
 echo '</tbody>
 </table>';
 
-echo '<div class="w-full">'.phpinfo().'</div>';
+echo '<div class="w-full">';
+phpinfo();
+echo '</div>';

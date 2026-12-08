@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -29,12 +31,12 @@ class Template_model extends X4Model_core
 	 */
 	public function get_tpl_installed(int $id_theme) : array
 	{
-		return $this->db->query('SELECT t.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT t.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM templates t
-			JOIN uprivs u ON u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('templates').'
+			JOIN uprivs u ON u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('templates').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = t.id
 			WHERE t.id_theme = '.$id_theme.'
-			GROUP BY t.id
+			GROUP BY t.id, p.id, u.level
 			ORDER BY t.sections ASC');
 	}
 
@@ -105,7 +107,7 @@ class Template_model extends X4Model_core
 	/**
 	 * Uninstall a template
 	 */
-	public function uninstall(int $id, string $tpl_name) : array
+	public function uninstall(int $id, string $tpl_name) : array|int
 	{
 		// get object
 		$tpl = $this->get_by_id($id);

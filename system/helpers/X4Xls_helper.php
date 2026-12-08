@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -18,7 +20,7 @@ class X4Xls_helper
     /**
      * Filter data to remove unwanted chars
      */
-    private static function filterData(&$str)
+    private static function filterData(mixed &$str): void
     {
         $str = preg_replace("/\t/", "\\t", $str);
         $str = preg_replace("/\r?\n/", "\\n", $str);

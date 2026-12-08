@@ -9,7 +9,7 @@
  */
 
 
-$view = new X4View_core('default/head_menu');
+$view = new X3CMS\X4View_core('default/head_menu');
 $view->site = $this->site;
 $view->menus = $menus;
 $view->page = $page;
@@ -18,14 +18,12 @@ echo $view->render(false);
 ?>
     <!-- topic -->
     <div id="topic" x-data="page_box()" x-cloak>
-
 <?php
 // banner
-echo stripslashes(X4Theme_helper::module($this->site, $page, [], 'x3banners', 'banner_top'));
-?>
+echo stripslashes(X3CMS\X4Theme_helper::module($this->site, $page, [], 'x3banners', 'banner_top'));
 
 // Empty pages
-if (X4Theme_helper::empty_sections($sections))
+if (X3CMS\X4Theme_helper::empty_sections($sections))
 {
     // NO SECTION ALERT
 	echo '<div class="section">
@@ -50,7 +48,7 @@ else
     {
         $index++;
         // sectionize(&$css, $site, $page, $args, $index, $section, $grid = '')
-        echo X4Theme_helper::sectionize($css, $this->site, $page, $args, $index, $v, 'tailwind');
+        echo X3CMS\X4Theme_helper::sectionize($css, $this->site, $page, $args, $index, $v, 'tailwind');
     }
 
     if (!empty($css))
@@ -79,7 +77,7 @@ else
 if (DEBUG)
 {
     // display some info
-    echo X4Bench_core::info('<p class="text-center pt-4 text-xs">X4WebApp v. {x4wa_version} - execution time: {execution_time} - memory usage: {memory_usage} - queries: {queries} - included files: {included_files}</p>');
+    echo X3CMS\X4Bench_core::info('<p class="text-center pt-4 text-xs">X4WebApp v. {x4wa_version} - execution time: {execution_time} - memory usage: {memory_usage} - queries: {queries} - included files: {included_files}</p>');
 }
 ?>
     </footer>
@@ -91,10 +89,10 @@ if (!DEBUG)
 }
 
 // check cookie policy
-echo stripslashes(X4Theme_helper::module($this->site, $page, [], 'x4cookie', 'alert'));
+echo stripslashes(X3CMS\X4Theme_helper::module($this->site, $page, [], 'x4cookie', 'alert'));
 
 // script view
-$view = new X4View_core('script');
+$view = new X3CMS\X4View_core('script');
 echo $view->render(false);
 
 ?>

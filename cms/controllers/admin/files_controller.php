@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,16 +22,16 @@ class Files_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
 	/**
 	 * Show files
 	 */
-	public function _default()
+	public function _default(): void
 	{
 		$this->index(2);
 	}
@@ -46,8 +49,8 @@ class Files_controller extends X3ui_controller
         $qs['xctg'] = $qs['xctg'] ?? '';
         $qs['xsctg'] = $qs['xsctg'] ?? '';
 
-		$amod = new Area_model();
-	    list($id_area, $areas) = $amod->get_my_areas($this->site->data->id, $id_area);
+		$amod = $this->container->make(Area_model::class);
+	    list($id_area, $areas) = $amod->set_user($_SESSION['xuid'])->get_my_areas($this->site->data->id, $id_area);
 
 		$page = $this->get_page('files');
 
@@ -66,7 +69,8 @@ class Files_controller extends X3ui_controller
 		$view->content->id_area = $id_area;
         $view->content->qs = $qs;
 
-		$mod = new File_model();
+		$mod = $this->container->make(File_model::class);
+		$mod->set_user($_SESSION['xuid']);
 		$view->content->items = X4Pagination_helper::paginate($mod->get_files($id_area, $qs), $pp);
 
 		$view->content->file_path = $mod->file_path;
@@ -94,8 +98,8 @@ class Files_controller extends X3ui_controller
 		$view = new X4View_core('files/tree');
 		$view->id_area = $id_area;
 
-		$file = new File_model();
-		$view->items = $file->get_tree();
+		$file = $this->container->make(File_model::class);
+		$view->items = $file->set_user($_SESSION['xuid'])->get_tree();
 
 		$view->render(true);
 	}
@@ -122,7 +126,7 @@ class Files_controller extends X3ui_controller
 		{
             $qs = X4Route_core::get_query_string();
 
-            $mod = new File_model();
+            $mod = $this->container->make(File_model::class);
             // NOTE: we here have only bulk_action = delete
             foreach ($_post['bulk'] as $i)
             {
@@ -159,7 +163,7 @@ class Files_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level($id_area, 'files', $id, $what);
 		if (is_null($msg))
 		{
-			$files = new File_model();
+			$files = $this->container->make(File_model::class);
 			$result = $files->update($id, array($what => $value));
 
 			$this->dict->get_words();
@@ -185,7 +189,8 @@ class Files_controller extends X3ui_controller
 
         $qs = X4Route_core::get_query_string();
 
-		$mod = new File_model();
+		$mod = $this->container->make(File_model::class);
+		$mod->set_user($_SESSION['xuid']);
 
         $form_fields = new X4Form_core('file/file_upload');
         $form_fields->id_area = $id_area;
@@ -238,7 +243,7 @@ class Files_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level($_post['id_area'][0], '_file_upload', 0, 'create');
 		if (is_null($msg))
 		{
-            $mod = new File_model();
+            $mod = $this->container->make(File_model::class);
             $filename = X4Files_helper::upload('filename', $mod->file_path);
 
 			if ($filename[1])
@@ -327,7 +332,7 @@ class Files_controller extends X3ui_controller
 	 */
 	public function categories(int $id) : void
 	{
-		$files = new File_model();
+		$files = $this->container->make(File_model::class);
 		$view = new X4View_core('json');
 		$view->result = $files->get_cat($id, $_POST['category']);
 		$view->render(true);
@@ -339,7 +344,7 @@ class Files_controller extends X3ui_controller
 	 */
 	public function subcategories(int $id) : void
 	{
-		$files = new File_model();
+		$files = $this->container->make(File_model::class);
 		$view = new X4View_core('json');
 		$view->result = $files->get_subcat($id, $_POST['subcategory']);
 		$view->render(true);
@@ -352,7 +357,7 @@ class Files_controller extends X3ui_controller
 	{
 	    $this->dict->get_wordarray(array('form', 'files'));
 
-		$mod = new File_model();
+		$mod = $this->container->make(File_model::class);
 		$file = $mod->get_by_id($id);
 
         $form_fields = new X4Form_core('file/file_edit');
@@ -401,7 +406,7 @@ class Files_controller extends X3ui_controller
 				'alt' => $_post['alt']
 			);
 
-			$mod = new File_model();
+			$mod = $this->container->make(File_model::class);
 			$result = $mod->update($_post['id'], $post);
 
 			$msg = AdminUtils_helper::set_msg($result);
@@ -430,7 +435,7 @@ class Files_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'files'));
 
-		$mod = new File_model();
+		$mod = $this->container->make(File_model::class);
 		$item = $mod->get_by_id($id);
 
 		$fields = [];
@@ -464,7 +469,7 @@ class Files_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level($item->id_area, 'files', $item->id, 'delete');
 		if (is_null($msg))
 		{
-			$mod = new File_model();
+			$mod = $this->container->make(File_model::class);
 			$result = $mod->delete_file($item->id);
 
 			$msg = AdminUtils_helper::set_msg($result);
@@ -493,7 +498,7 @@ class Files_controller extends X3ui_controller
 	 */
 	public function js(int $id_area, string $type) : void
 	{
-		$mod = new File_model();
+		$mod = $this->container->make(File_model::class);
 		$js = $mod->get_js_list($id_area, $type);
 
 		header('Content-Type: ext/javascript');
@@ -527,7 +532,7 @@ class Files_controller extends X3ui_controller
 		// right
 		$view->content->right = new X4View_core('editor');
 
-		$mod = new File_model();
+		$mod = $this->container->make(File_model::class);
 		$file = $mod->get_by_id($id_file);
 
 		if ($file)
@@ -875,7 +880,7 @@ class Files_controller extends X3ui_controller
 			// check if set asnew
 			$asnew = intval(isset($_post['asnew']));
 
-			$mod = new File_model();
+			$mod = $this->container->make(File_model::class);
 			$file = $mod->get_by_id($id_file);
 
 			if ($file)
@@ -1158,7 +1163,7 @@ class Files_controller extends X3ui_controller
 	 *
 	 * @return	void
 	 */
-	public function recheck()
+	public function recheck(): void
 	{
 		// define starting folder
         $img_folder = FFPATH.SPREFIX.'/filemanager';

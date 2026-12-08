@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +21,9 @@ class Home_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -67,7 +69,7 @@ class Home_controller extends X3ui_controller
         $view->start_page = BASE_URL.str_replace('§', '/', urldecode($start_page)).'?'.http_build_query($qs);
 
 		// languages
-		$mod = new Language_model();
+		$mod = $this->container->make(Language_model::class);
 		$view->langs = $mod->get_alanguages($page->id_area);
 		$view->render(true);
 	}
@@ -97,8 +99,8 @@ class Home_controller extends X3ui_controller
 		// notices
 		$view->content->notices = (NOTICES) ? $this->get_notices($page->lang) : '';
 		// widgets
-		$mod = new Widget_model();
-		$view->content->widgets = $mod->widgets($this->site->data->db);
+		$mod = $this->container->make(Widget_model::class);
+		$view->content->widgets = $mod->set_user($_SESSION['xuid'])->widgets($this->site->data->db);
 
 		$view->render(true);
 	}

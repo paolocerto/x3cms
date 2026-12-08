@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -58,7 +60,7 @@ class X4Auth_helper
 	/**
 	 * Perform logout
 	 */
-	public static function log_out()
+	public static function log_out(): void
 	{
 		// destroy session
 		session_unset();
@@ -68,7 +70,7 @@ class X4Auth_helper
     /**
      * Get header Authorization
      */
-    public static function getAuthorizationHeader()
+    public static function getAuthorizationHeader(): string|null
     {
         $headers = null;
         if (isset($_SERVER['Authorization']))
@@ -96,7 +98,7 @@ class X4Auth_helper
     /**
     * get access token from header
     * */
-    public static function getBearerToken()
+    public static function getBearerToken(): string|null
     {
         $headers = self::getAuthorizationHeader();
 

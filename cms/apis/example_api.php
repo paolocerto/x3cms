@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -57,7 +59,7 @@ class Example
 	 * JSON format URL to call http://localhost/x3cms/api/example.json
 	 * JSON format URL to call http://localhost/x3cms/api/example/2.json
 	 */
-	public function get($id = NULL)
+	public function get($id = NULL): mixed
 	{
 		return is_null($id)
 			? $this->mod->get_all()
@@ -68,7 +70,7 @@ class Example
 	 * POST
 	 * set as protected so need authorization
 	 */
-	protected function post($request_data = NULL)
+	protected function post($request_data = NULL): mixed
 	{
 		return $this->mod->insert($this->_validate($request_data));
 	}
@@ -77,7 +79,7 @@ class Example
 	 * PUT
 	 * set as protected so need authorization
 	 */
-	protected function put($id = NULL, $request_data = NULL)
+	protected function put($id = NULL, $request_data = NULL): mixed
 	{
 		return $this->mod->update($id, $this->_validate($request_data));
 	}
@@ -86,7 +88,7 @@ class Example
 	 * DELETE
 	 * set as protected so need authorization
 	 */
-	protected function delete($id = NULL)
+	protected function delete($id = NULL): mixed
 	{
 		return $this->mod->delete($id);
 	}

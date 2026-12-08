@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -123,7 +126,7 @@ class X4Theme_helper
 		if ($force || $plug->usable($module, $page->id_area) && file_exists(PATH.'plugins/'.$module.'/'.$module.'_plugin.php'))
 		{
 			X4Core_core::auto_load($module.'/'.$module.'_plugin');
-			$plugin = ucfirst($module.'_plugin');
+			$plugin = __NAMESPACE__.'\\'.ucfirst($module.'_plugin');
 			$m = new $plugin($site);
 			return $m->get_module($page, $args, $param);
 		}
@@ -145,7 +148,7 @@ class X4Theme_helper
     /**
 	 * Get page URL by plugin name and parameter
 	 */
-	public static function get_page_to(int $id_area, string $lang, string $module, string $param = '') : string
+	public static function get_page_to(int $id_area, string $lang, string $modname, string $param = '') : string
 	{
 		$plug = new X4Plugin_model();
 		return $plug->get_page_to($id_area, $lang, $modname, $param);
@@ -509,7 +512,7 @@ class X4Theme_helper
             // icon + text
             // requires CSS
             $tmp = $icon.'<span>&nbsp;&nbsp;'.str_replace(' ', '&nbsp;', stripslashes($item->name)).'</span>';
-            return [$tmp, $tmp];
+            return [$tmp, str_replace('<span>', '<span class="no_hide">', $tmp)];
         }
     }
 
@@ -908,7 +911,7 @@ class X4Theme_helper
         x-transition:leave="transition ease-in duration-75"
         x-transition:leave-start="transform opacity-100 scale-100"
         x-transition:leave-end="transform opacity-0 scale-95"
-        class="absolute w-full -ml-14 mt-2 -translate-x-2/3 z-20"
+        class="absolute w-full -ml-14 mt-2 -translate-x-3/4 z-20"
         x-cloak';
 
         if (empty($menu))
@@ -1179,8 +1182,8 @@ class X4Theme_helper
         {
             // submenu button
             $btn_click = $mobile_click = '@click="'.$key.' = !'.$key.'"';
-            $btn_label = '<span>'.stripslashes($item['name']).'</span><span class="btn_info">'.$svg.'</span>';
-            $mobile_label = '<span>'.stripslashes($item['mobile']).'</span><span class="btn_info">'.$svg.'</span>';
+            $btn_label = stripslashes($item['name']).'<span class="btn_info">'.$svg.'</span>';
+            $mobile_label = '<span class="no_hide">'.stripslashes($item['mobile']).'</span><span class="btn_info">'.$svg.'</span>';
         }
 
         // personalized style for menu item
@@ -1223,7 +1226,7 @@ class X4Theme_helper
     /**
 	 * handle redirect
 	 */
-	public static function redirect()
+	public static function redirect(): void
 	{
 		if (isset($_SESSION['redirect']))
         {

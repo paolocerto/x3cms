@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -25,7 +27,7 @@ class X4Msg extends X4Controller_core
 	 *
 	 * @return string
 	 */
-	public function page_not_found()
+	public function page_not_found(): void
 	{
 		echo 'Page not found';
 	}
@@ -37,7 +39,7 @@ class X4Msg extends X4Controller_core
 	 * @param array		array of arguments
 	 * @return string
 	 */
-	public function __call(string $method, array $args)
+	public function __call(string $method, array $args): void
 	{
 		// Disable auto-rendering
 		$this->auto_render = FALSE;

@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +21,9 @@ class Info_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -50,7 +52,7 @@ class Info_controller extends X3ui_controller
         $view->content->tabs = array(
             'Default' => ['view', 'sites/info'],
             'Web server' => ['view', 'sites/web_server'],
-            'Mysql' => ['view', 'sites/mysql'],
+            'Database' => ['view', 'sites/database'],
             'Php' => ['view', 'sites/php'],
         );
 		$view->render(true);

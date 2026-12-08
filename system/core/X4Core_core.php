@@ -1,4 +1,8 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use ReflectionClass;
+use ReflectionException;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -24,6 +28,8 @@ final class X4Core_core
 	public static $output = '';
 	// Db connections data
 	public static $db = [];
+	// Dependency injection container
+	public static X4Container_core $container;
 	// Caching active
 	private static $caching = false;
 	// Return instance
@@ -32,7 +38,7 @@ final class X4Core_core
 	/**
 	 * Set the contest
 	 */
-	public static function setCore(array $default, mixed $db = null, string $cli = '')
+	public static function setCore(array $default, mixed $db = null, string $cli = ''): void
 	{
 		// set the route
 		if (defined('X3CLI') && !empty($cli))
@@ -54,10 +60,14 @@ final class X4Core_core
 		}
 
 		// Start output buffering
-		ob_start(array('X4Core_core', 'output_buffer'));
+		ob_start([self::class, 'output_buffer']);
 
-		// Set autoloader
-		spl_autoload_register(array('X4Core_core', 'auto_load'));
+		// Plugin fallback autoloader — composer classmap covers system/ and cms/;
+		// this handles classes from dynamically-installed plugins (not in the classmap).
+		spl_autoload_register([self::class, 'auto_load']);
+
+		// Bootstrap the DI container (after autoloader so X4Container_core can be found)
+		self::$container = new X4Container_core();
 
 		// Run the controller
 		self::instance();
@@ -71,7 +81,7 @@ final class X4Core_core
 	 */
 	final public static function & instance()
 	{
-		if (self::$insta === NULL)
+		if (self::$insta === null)
 		{
 			// Include the Controller file
 
@@ -81,16 +91,16 @@ final class X4Core_core
 			try
 			{
                 // Start validation of the controller
-				$class = new ReflectionClass(ucfirst(str_replace('-', '_', X4Route_core::$control).'_controller'));
+				$class = new ReflectionClass(__NAMESPACE__.'\\'.ucfirst(str_replace('-', '_', X4Route_core::$control).'_controller'));
 			}
 			catch (ReflectionException $e)
 			{
 				// Controller does not exist
-				$class = new ReflectionClass('X4Page_controller');
+				$class = new ReflectionClass(__NAMESPACE__.'\\X4Page_controller');
 			}
 
-			// Create a new controller instance
-			$controller = $class->newInstance();
+			// Create a new controller instance, injecting the container
+			$controller = $class->newInstanceArgs([self::$container]);
 
 			// caching
             self::caching();
@@ -126,7 +136,7 @@ final class X4Core_core
     /**
 	 * caching
 	*/
-	final public static function caching()
+	final public static function caching(): void
 	{
         // only if area is public and _POST is empty
         if (CACHE && X4Route_core::$folder == 'public' && !X4Route_core::$post && empty(X4Route_core::$query_string))
@@ -165,7 +175,7 @@ final class X4Core_core
 	/**
 	 * Triggers the shutdown by closing the output buffer
 	 */
-	public static function shutdown()
+	public static function shutdown(): void
 	{
 		// This will flush the buffer
 		if (ob_get_level())
@@ -181,7 +191,11 @@ final class X4Core_core
 	}
 
 	/**
-	 * Provides class auto-loading
+	 * Plugin fallback autoloader.
+	 *
+	 * Composer's classmap covers all classes under system/ and cms/.
+	 * This loader handles classes from plugins that were installed after the
+	 * last `composer dump-autoload` run (i.e. not yet in the classmap).
 	 */
 	public static function auto_load(string $class) : bool
 	{
@@ -190,66 +204,31 @@ final class X4Core_core
 			return true;
 		}
 
-		$what = explode('_', str_replace('-', '_', $class));
+		// Strip namespace prefix so directory lookups work regardless of namespace
+		$bare = str_contains($class, '\\') ? substr($class, strrpos($class, '\\') + 1) : $class;
 
-		switch($what[sizeof($what) - 1])
+		$suffix = strtolower(substr($bare, strrpos($bare, '_') + 1));
+
+		$dirs = match ($suffix)
 		{
-		case 'model':
-			//class directories
-			$dirs = array(
-				SPATH.'models/',
-				APATH.'models/',
-				PATH.'plugins/'.strtolower(str_replace('_model', '', $class)).'/models/'
-			);
-			break;
-		case 'core':
-			$dirs = array(SPATH.'core/');
-			break;
-		case 'driver':
-			$dirs = array(SPATH.'drivers/');
-			break;
-		case 'helper':
-			$dirs = array(
-				SPATH.'helpers/',
-				APATH.'helpers/',
-                PATH.'plugins/'.strtolower(str_replace('_helper', '', $class)).'/helper/'
-			);
-			break;
-		case 'library':
-			$dirs = array(SPATH.'libraries/');
-			break;
-		case 'plugin':
-			$dirs = array(
+			'model'      => [PATH.'plugins/'.strtolower(str_replace('_model', '', $bare)).'/models/'],
+			'helper'     => [PATH.'plugins/'.strtolower(str_replace('_helper', '', $bare)).'/helper/'],
+			'plugin'     => [
 				PATH.'plugins/',
-				PATH.'plugins/'.strtolower(str_replace('_plugin', '', $class)).'/controllers/'
-			);
-			break;
-		case 'api':
-			$dirs = array(APATH.'apis/');
-			break;
-		case 'vendor':
-		    $class = 'autoload';
-		    $dirs = array(
-				PATH.'vendor/'
-			);
-		    break;
-		default:
-			$dirs = array(
-				SPATH.'controllers/',
-				APATH.'controllers/',
-				PATH.'plugins/'.strtolower(str_replace('_controller', '', $class)).'/controllers/'
-			);
-			break;
-		}
+				PATH.'plugins/'.strtolower(str_replace('_plugin', '', $bare)).'/controllers/',
+			],
+			'controller' => [PATH.'plugins/'.strtolower(str_replace('_controller', '', $bare)).'/controllers/'],
+			default      => [],
+		};
 
-        foreach ($dirs as $d)
-        {
-            if (file_exists($d.$class.'.php'))
-            {
-                require_once $d.$class.'.php';
-                return true;
-            }
-        }
+		foreach ($dirs as $d)
+		{
+			if (file_exists($d.$bare.'.php'))
+			{
+				require_once $d.$class.'.php';
+				return true;
+			}
+		}
 		return false;
 	}
 }

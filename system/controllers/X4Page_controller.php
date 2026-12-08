@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -24,9 +26,9 @@ class X4Page_controller extends X4Cms_controller
 	 * Constructor
 	 * Check the site status
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 
 		$url = 'offline';
 		if (isset($_SESSION['uid']))
@@ -51,12 +53,21 @@ class X4Page_controller extends X4Cms_controller
 	 */
 	public function plugin(string $module, string $control = '', mixed $a = '', mixed $b = '', mixed $c = '', mixed $d = '') : void
 	{
-		$mod = new X4Plugin_model();
+		// Reject module names that are not safe identifiers before any I/O
+		if (!preg_match('/^[a-z0-9_]+$/', $module))
+		{
+		    header('HTTP/1.0 404 Not Found');
+		    header('Location: '.BASE_URL.'msg/message/_page_not_found');
+		    return;
+		}
 
-		if ($mod->exists($module, $this->site->area->id) && file_exists(PATH.'plugins/'.$module.'/'.$module.'_plugin.php'))
+		$mod = $this->container->make(X4Plugin_model::class);
+
+		// usable() checks installed AND enabled (xon=1), matching X4Theme_helper::module()
+		if ($mod->usable($module, $this->site->area->id) && file_exists(PATH.'plugins/'.$module.'/'.$module.'_plugin.php'))
 		{
 			X4Core_core::auto_load($module.'/'.$module.'_plugin');
-			$plugin_name = ucfirst($module.'_plugin');
+			$plugin_name = __NAMESPACE__.'\\'.ucfirst($module.'_plugin');
 			$plugin = new $plugin_name($this->site);
 			$plugin->plugin($control, $a, $b, $c, $d);
 		}
@@ -137,63 +148,4 @@ class X4Page_controller extends X4Cms_controller
 		}
 	}
 
-    /**
-     * Load controller
-     */
-    private function loadController()
-    {
-        // load dictionary
-		$this->dict->get_words();
-
-		// get page
-		$page = $this->get_page('msg');
-		$view = new X4View_core(X4Theme_helper::set_tpl($page->tpl));
-		$view->page = $page;
-
-		// get menus
-		$view->navbar = array($this->site->get_bredcrumb($page));
-		$view->menus = $this->site->get_menus();
-
-		// content
-		$view->args = X4Route_core::$args;
-
-		$qs = (!empty(X4Route_core::$query_string))
-		    ? X4Route_core::get_query_string()
-		    : [];
-
-		// set title
-		if (isset($qs['ok']))
-		{
-		    switch($qs['ok'])
-		    {
-            case 0:
-                $title = _WARNING;
-                break;
-		    case 1:
-		        $title = _CONGRATULATIONS;
-		        break;
-		    case 2:
-		        $title = _MSG_OK;
-		        break;
-		    }
-		}
-		else
-		{
-			$title = _WARNING;
-		}
-
-		//check personal message
-		$checked_msg = strip_tags(urldecode($personal_msg));
-
-		// get message
-		$msg = (empty($personal_msg) || empty($checked_msg))
-			? $this->dict->get_message($title, strtoupper($what), 'msg')
-			: $this->dict->build_message($title, $checked_msg);
-
-		$sections = $this->site->get_sections($page->id);
-
-		$sections[1]['a'] = array($msg);
-		$view->sections = $sections;
-		$view->render(true);
-    }
 }

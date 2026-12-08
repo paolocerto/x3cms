@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class Groups_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -33,7 +36,7 @@ class Groups_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level($id_area, 'xgroups', $id, $what);
 		if (is_null($msg))
 		{
-			$group = new Group_model();
+			$group = $this->container->make(Group_model::class);
 			$result = $group->update($id, array($what => $value));
 
 			$this->dict->get_words();
@@ -57,7 +60,7 @@ class Groups_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'groups'));
 
-		$mod = new Group_model();
+		$mod = $this->container->make(Group_model::class);
 		$item = ($id)
 			? $mod->get_by_id($id)
 			: new Group_obj();
@@ -65,7 +68,9 @@ class Groups_controller extends X3ui_controller
         $form_fields = new X4Form_core('group/group_edit');
 		$form_fields->id = $id;
 		$form_fields->item = $item;
-        $form_fields->mod = new Area_model();
+        $area_mod = $this->container->make(Area_model::class);
+        $area_mod->set_user($_SESSION['xuid']);
+        $form_fields->mod = $area_mod;
 
 		$fields = $form_fields->render();
 
@@ -112,7 +117,7 @@ class Groups_controller extends X3ui_controller
 				'description' => $_post['description']
 			);
 
-			$mod = new Group_model();
+			$mod = $this->container->make(Group_model::class);
 			$result = ($_post['id'])
                 ? $mod->update($_post['id'], $post)
                 : $mod->insert($post);
@@ -142,7 +147,8 @@ class Groups_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'groups', 'users'));
 
-		$mod = new Permission_model();
+		$mod = $this->container->make(Permission_model::class);
+		$mod->set_user($_SESSION['xuid'])->set_level($_SESSION['level']);
 		$gprivs = X4Array_helper::obj2array($mod->get_gprivs($id_group), 'what', 'level');
 
 		// get area data
@@ -193,7 +199,7 @@ class Groups_controller extends X3ui_controller
 		if (is_null($msg))
 		{
 			// get all available permissions
-			$perm = new Permission_model();
+			$perm = $this->container->make(Permission_model::class);
 			$types = $perm->get_privtypes($_post['xrif']);
 
 			// build action arrays
@@ -243,7 +249,7 @@ class Groups_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'groups'));
 
-        $group = new Group_model();
+        $group = $this->container->make(Group_model::class);
 		$item = $group->get_by_id($id, 'xgroups', 'id, id_area, name');
 
 		$fields = [];
@@ -278,7 +284,7 @@ class Groups_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level($item->id_area, 'xgroups', $item->id, 'delete');
 		if (is_null($msg))
 		{
-			$group = new Group_model();
+			$group = $this->container->make(Group_model::class);
 			$result = $group->delete($item->id);
 
 			$msg = AdminUtils_helper::set_msg($result);

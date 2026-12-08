@@ -123,7 +123,7 @@ function win_checkdnsrr($host, $type='MX')
 			return true;
 		}
 	}
-	return true;
+	return false;
 }
 
 /**
@@ -136,7 +136,7 @@ function win_checkdnsrr($host, $type='MX')
  */
 function check_email($mail)
 {
-	$pattern = "/^[\w-]+(\.[\w-]+)*@([0-9a-z][0-9a-z-]*[0-9a-z]\.)+([a-z]{2,4})$/i";
+	$pattern = "/^[\w-]+(\.[\w-]+)*@([0-9a-z][0-9a-z-]*[0-9a-z]\.)+([a-z]{2,})$/i";
 	if (preg_match($pattern, $mail))
 	{
 		$parts = explode("@", $mail);
@@ -169,7 +169,7 @@ function check_email($mail)
 function get_domain()
 {
 	$url = $_SERVER["REQUEST_SCHEME"].'://'.$_SERVER['HTTP_HOST'].str_replace('/INSTALL/', '', INSTALL_ROOT);
-    if(filter_var($url, FILTER_VALIDATE_URL) === FALSE)
+    if(filter_var($url, FILTER_VALIDATE_URL) === false)
     {
         return false;
     }
@@ -177,8 +177,11 @@ function get_domain()
     // get the url parts
     $parts = parse_url($url);
 
-    // return the host domain
-    return $parts['scheme'].'://'.$parts['host'].':'.$parts['port'];
+    // return the host domain (omit port for standard 80/443)
+    $port = isset($parts['port']) && !in_array($parts['port'], [80, 443])
+        ? ':'.$parts['port']
+        : '';
+    return $parts['scheme'].'://'.$parts['host'].$port;
 }
 
 /**
@@ -404,7 +407,7 @@ switch($step)
 
 		// PHP
 		$php_ext = '';
-		if ($php_version >= 7)
+		if ($php_version >= 8)
 		{
 			$phpv = phpversion().' '.OK;
 			// memory limit
@@ -413,12 +416,12 @@ switch($step)
 				'<li>PHP Memory allocated: <span class="error">'.ini_get('memory_limit').'</span> (minimum 16M)';
 			// check extensions
 			$php_ext .= '<li>PHP Extensions<ul>';
-			$ext = array('session', 'date', 'PDO', 'pdo_mysql', 'gd', 'mbstring', 'apcu');
-			if ($php_version > 7)
-			{
-			    $mod[] = 'mysql';
-			}
-			foreach ($ext AS $e)
+			$ext = array('session', 'date', 'gd', 'mbstring', 'apcu', 'PDO');
+            $dbs = array(
+                'mysql' => ['pdo_mysql', 'mysqli'],
+                'pgsql' => ['pdo_pgsql', 'pgsql']
+            );
+			foreach ($ext as $e)
 			{
 				if (php_is_extension_loaded($e))
 				{
@@ -433,15 +436,43 @@ switch($step)
 					else
 					{
 						$php_ext .= '<li>'.$e.': '.FAILED.'</li>';
-						$checlk = false;
+						$check = false;
 					}
 				}
+			}
+
+            $_SESSION['dbs'] = [];
+            foreach ($dbs as $db => $extensions)
+            {
+                $db_check = false;
+                foreach ($extensions as $e)
+                {
+                    if (php_is_extension_loaded($e))
+                    {
+                        $db_check = true;
+                    }
+                }
+                if ($db_check)
+                {
+                    $_SESSION['dbs'][] = $db;
+                    $php_ext .= '<li>'.$db.' support: '.OK.'</li>';
+                }
+                else
+                {
+                    $php_ext .= '<li>'.$db.' support: '.FAILED.'</li>';
+                }
+            }
+
+            if (empty($_SESSION['dbs']))
+            {
+			    $php_ext .= '<li>pdo_mysql / pdo_pgsql: '.FAILED.' (at least one is required)</li>';
+				$check = false;
 			}
 			$php_ext .= '</ul></li>';
 		}
 		else
 		{
-			$phpv = '<span class="error">'.phpversion().' '.FAILED.' You need PHP version 5 or later</span>';
+			$phpv = '<span class="error">'.phpversion().' '.FAILED.' You need PHP version 8 or later</span>';
 			$check = false;
 		}
 
@@ -479,8 +510,6 @@ switch($step)
 		$check = true;
 
 		$perms = explode("\n", file_get_contents('permissions.txt'));
-		// Give the system a couple seconds ! //
-		sleep(1);
 
 		$body = '<div class="px-4 py-4 bg flex space-x-2">
 					<a class="link" href="./index.php" title="Back to Intro">Intro</a>
@@ -560,9 +589,10 @@ switch($step)
 	case 4:
 		// CHECK CONFIG
 		$fields = [];
-		$fields['hash'] = array('label' => 'Encryption method', 'value' =>'SHA1');
+		$fields['hash'] = array('label' => 'Encryption method', 'value' =>'sha512');
 		$fields['dbhost'] = array('label' => 'Database host', 'value' => 'localhost');
 		$fields['dbsocket'] = array('label' => 'Socket', 'value' => '');
+        $fields['dbtype'] = array('label' => 'Database type', 'value' => '');
 		$fields['dbname'] = array('label' => 'Database name', 'value' => '');
 		$fields['dbuser'] = array('label' => 'Database user', 'value' => '');
 		$fields['dbpass'] = array('label' => 'Database password', 'value' =>'');
@@ -606,19 +636,36 @@ switch($step)
             if (empty($msg))
 			{
 				// check connection
-				$dsn = (empty($_POST['dbsocket']))
-					? 'mysql:host='.$_POST['dbhost'].';dbname='.$_POST['dbname']
-					: 'mysql:unix_socket='.$_POST['dbsocket'].';dbname='.$_POST['dbname'];
+				$is_pgsql = (($_POST['dbtype'] ?? 'mysql') === 'pgsql');
+				if ($is_pgsql)
+				{
+					$dsn = 'pgsql:host='.$_POST['dbhost'].';dbname='.$_POST['dbname'];
+					$pdo_opts = [];
+				}
+				else
+				{
+					$dsn = (empty($_POST['dbsocket']))
+						? 'mysql:host='.$_POST['dbhost'].';dbname='.$_POST['dbname']
+						: 'mysql:unix_socket='.$_POST['dbsocket'].';dbname='.$_POST['dbname'];
+					$pdo_opts = [PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES 'utf8mb4'"];
+				}
 
 				try
 				{
-					$db = new PDO($dsn, $_POST['dbuser'], $_POST['dbpass'], array(PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES 'utf8'"));
+					$db = new PDO($dsn, $_POST['dbuser'], $_POST['dbpass'], $pdo_opts);
 					$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-					$stmt = $db->query('show tables');
-					$tables = $stmt->fetch(PDO::FETCH_ASSOC);
+					// Check the db is empty using information_schema (works on both engines)
+					$schema_filter = $is_pgsql
+						? "AND table_schema = current_schema()"
+						: "AND table_schema = DATABASE()";
+					$stmt = $db->query("SELECT COUNT(*) FROM information_schema.tables
+						WHERE table_schema NOT IN ('information_schema','pg_catalog')
+						AND table_type = 'BASE TABLE'
+						$schema_filter");
+					$count = (int) $stmt->fetchColumn();
 
-					if ($tables || !empty($tables))
+					if ($count > 0)
 					{
 						$msg[] = '<strong>This database is not empty!</strong>';
 					}
@@ -636,7 +683,8 @@ switch($step)
 
 				// set configuration
 				$search = array(
-                    "'HASH', 'sha1'",
+                    "'HASH', 'sha512'",
+                    "'db_type' => 'mysql'",
                     "'db_host' => 'localhost'",
                     "'db_socket' => ''",
                     "'db_name' => 'x3cms'",
@@ -647,6 +695,7 @@ switch($step)
                 );
 				$replace = array(
                     "'HASH', '".$_POST['hash']."'",
+                    "'db_type' => '".$_POST['dbtype']."'",
                     "'db_host' => '".$_POST['dbhost']."'",
                     "'db_socket' => '".$_POST['dbsocket']."'",
                     "'db_name' => '".$_POST['dbname']."'",
@@ -665,23 +714,28 @@ switch($step)
 					// get domain name
 					$domain = get_domain();
 
-					$search = array('ZZZDOMAIN', 'ZZZAUSER', 'ZZZAPASS', 'ZZZAMAIL');
+					// memo of domain
+					$_SESSION['domain'] = $domain;
+					// memo of db connection
+                    $_SESSION['dbtype'] = $_POST['dbtype'];
+					$_SESSION['dbhost'] = $_POST['dbhost'];
+					$_SESSION['dbsocket'] = $_POST['dbsocket'];
+					$_SESSION['dbname'] = $_POST['dbname'];
+					$_SESSION['dbuser'] = $_POST['dbuser'];
+					$_SESSION['dbpass'] = $_POST['dbpass'];
+
+                    // handle SQL
+                    $search = array('ZZZDOMAIN', 'ZZZAUSER', 'ZZZAPASS', 'ZZZAMAIL');
 					$replace = array($domain, $_POST['auser'], hash($_POST['hash'], $_POST['apass']), $_POST['amail']);
-					$sql = str_replace($search, $replace, file_get_contents(PATH.'mysql.sql'));
+					$sql = $_SESSION['dbtype'] == 'pgsql'
+                        ? str_replace($search, $replace, file_get_contents(PATH.'pgsql.sql'))
+                        : str_replace($search, $replace, file_get_contents(PATH.'mysql.sql'));
 
 					// tmp file
 					$tmp = md5(time());
 					$_SESSION['tmp'] = $tmp;
 					$check_sql = file_put_contents(CMS_ROOT.'files/'.$tmp, $sql);
 
-					// memo of domain
-					$_SESSION['domain'] = $domain;
-					// memo of db connection
-					$_SESSION['dbhost'] = $_POST['dbhost'];
-					$_SESSION['dbsocket'] = $_POST['dbsocket'];
-					$_SESSION['dbname'] = $_POST['dbname'];
-					$_SESSION['dbuser'] = $_POST['dbuser'];
-					$_SESSION['dbpass'] = $_POST['dbpass'];
 					// redirect
 					header('Location: ./index.php?s=5');
 					die;
@@ -706,7 +760,7 @@ switch($step)
 			<div id="page" class="bg-gray-600 py-4">
                 <div class="w-full md:w-1/3 px-4 md:m-auto text-gray-300">
 					<h3>Configuration</h3>
-					<p class="mb-6">You should have already set an <strong>empty MySQL database</strong> for this web site</p>';
+					<p class="mb-6">You should have already set an <strong>empty MySQL or PostgreSQL database</strong> for this web site</p>';
 
 		if (!empty($msg))
 		{
@@ -716,7 +770,7 @@ switch($step)
             </div>';
 		}
 
-		$hashes = array('sha1', 'tiger192,4', 'sha512', 'whirlpool');
+		$hashes = array('tiger192,4', 'sha512', 'whirlpool');
 		$hash_options = '';
 		foreach ($hashes as $i)
 		{
@@ -737,8 +791,8 @@ switch($step)
                                     class="w-full bg rounded px-8 py-6 text-left"
                                     @click="selected !== 1 ? selected = 1 : selected = null"
                                 >
-                                    <h4>MySQL Database</h4>
-                                    <p>To connect to the database</p>
+                                    <h4>Database and Administration</h4>
+                                    <p>To connect to the database and manage the administration panel</p>
                                 </button>
 
                                 <div
@@ -760,10 +814,24 @@ switch($step)
                                             </div>
 
                                             <div>
+                                                <label for="dbtype">Database type *</label>
+                                                <select name="dbtype" id="dbtype" class="w-full">';
+
+        foreach ($_SESSION['dbs'] as $db)
+        {
+            $selected = (isset($_POST['dbtype']) && $db == $_POST['dbtype'])
+                ? 'selected="selected"'
+                : '';
+            $body .= '<option value="'.$db.'" '.$selected.'>'.strtoupper($db).'</option>';
+        }
+
+        $body .= '                              </select>
+                                            </div>
+                                            <div>
                                                 <label for="dbname">Database name *</label>
                                                 <input name="dbname" id="dbname" type="text" class="w-full" value="'.$fields['dbname']['value'].'" />
+                                                <span class="suggestion">(a database with this name should already exists)</span>
                                             </div>
-                                            <div></div>
 
                                             <div>
                                                 <label for="dbuser">Database user *</label>
@@ -870,13 +938,23 @@ switch($step)
 	case 5:
 		// INSTALL DB
 		$check = false;
-		// db connection
-		$dsn = (empty($_SESSION['dbsocket']))
-			? 'mysql:host='.$_SESSION['dbhost'].';dbname='.$_SESSION['dbname']
-			: 'mysql:unix_socket='.$_SESSION['dbsocket'].';dbname='.$_SESSION['dbname'];
+        switch ($_SESSION['dbtype'])
+        {
+            case 'mysql':
+                // db connection
+                $dsn = (empty($_SESSION['dbsocket']))
+                ? 'mysql:host='.$_SESSION['dbhost'].';dbname='.$_SESSION['dbname']
+                : 'mysql:unix_socket='.$_SESSION['dbsocket'].';dbname='.$_SESSION['dbname'];
 
-		$db = new PDO($dsn, $_SESSION['dbuser'], $_SESSION['dbpass'], array(PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES 'utf8'"));
-		$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+                break;
+            case 'pgsql':
+                $dsn = 'pgsql:host='.$_SESSION['dbhost'].';dbname='.$_SESSION['dbname'];
+                break;
+        }
+
+        $db = new PDO($dsn, $_SESSION['dbuser'], $_SESSION['dbpass'], array(PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES 'utf8'"));
+        $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
 		// get sql
 		$query = get_queries(CMS_ROOT.'files/'.$_SESSION['tmp']);
 
@@ -945,7 +1023,7 @@ switch($step)
 			unlink(CMS_ROOT.'files/'.$_SESSION['tmp']);
 
 			// unset db data
-			unset($_SESSION['dbhost'], $_SESSION['dbname'], $_SESSION['dbuser'], $_SESSION['dbpass']);
+			unset($_SESSION['dbs'], $_SESSION['dbtype'], $_SESSION['dbhost'], $_SESSION['dbname'], $_SESSION['dbuser'], $_SESSION['dbpass']);
 			$body .= '<div class="flex justify-center space-x-2 py-6">
                         <a class="btn link" href="./index.php?s=6&r=1" title="Finish">Next</a>
                     </div>';
@@ -1017,12 +1095,31 @@ switch($step)
 			$check2 = @file_put_contents (FINAL_ROOT.'robots.txt', 'User-agent: *'.NL.'Disallow: /files/'.NL.'Disallow: /admin/'.NL.'Sitemap: '.$_SESSION['domain'].'/sitemap.xml');
 			if ($check && $check2)
 			{
-				@chmod(FINAL_ROOT.'.htaccess', 0755);
 				@chmod(FINAL_ROOT.'robots.txt', 0755);
 				@chmod(CMS_ROOT.'config/config.php', 0755);
+
+                if ($web_server == 'Apache')
+                {
+                    @chmod(FINAL_ROOT.'.htaccess', 0755);
+                    // Write a lockfile .htaccess into the INSTALL folder to block further access.
+                    // To reinstall, delete public/INSTALL/.htaccess
+                    $lock  = "# Installation lock - delete this file to re-run the installer\n";
+                    $lock .= "<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n";
+                    $lock .= "<IfModule !mod_authz_core.c>\n    Deny from all\n</IfModule>\n";
+                    @file_put_contents(PATH.'.htaccess', $lock);
+                    $locker = '<p>The installer has been locked. To run it again, delete <code>public/INSTALL/.htaccess</code>.</p>';
+                }
+                else
+                {
+                    // for nginx
+                    @chmod(FINAL_ROOT.'index.php', 0755);
+                    $locker = '<p>The installer has been locked. To run it again, delete <code>public/INSTALL/index.php</code>.</p>';
+
+                }
+
 				$body .= '<h3>Installation completed</h3>
 						<p>You have installed X3 CMS successfully!</p>
-						<h2>After this step you should delete or rename the INSTALL directory</h2>
+						'.$locker.'
 						<p>Good luck<br />X3 CMS Team</p>
 						<div class="flex justify-center space-x-2 py-6">
 							<a class="btn link" href="'.$_SESSION['domain'].'" title="Web site home page">Open the site</a>

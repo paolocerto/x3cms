@@ -1,4 +1,11 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use Exception;
+use Swift_Attachment;
+use Swift_Mailer;
+use Swift_Message;
+use Swift_SendmailTransport;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -25,7 +32,7 @@ class X4Mailer_helper
         string $body,
         array $recipients,      // 'to' => ['name' => xxx, 'mail' => yyy], 'cc' => [], 'bcc' => [], 'replyto' => []
         array $attached = [],   // ['file' => xxx, 'filename' => optional]
-    )
+    ): int|bool
 	{
         if (DEVEL)
         {
@@ -102,7 +109,7 @@ class X4Mailer_helper
     /**
      * Add attachments
      */
-    private static function attachments(Swift_Message &$mail, array $attached)
+    private static function attachments(Swift_Message &$mail, array $attached): void
     {
         if (!empty($attached))
         {
@@ -130,7 +137,7 @@ class X4Mailer_helper
     /**
      * Add recipients
      */
-    private static function recipients(Swift_Message &$mail, array $recipients)
+    private static function recipients(Swift_Message &$mail, array $recipients): void
     {
         foreach ($recipients['to'] as $i)
         {

@@ -4,6 +4,54 @@
         "mpdf/mpdf": "^8.0",
         "swiftmailer/swiftmailer": "^6.0",
         "edsdk/flmngr-server-php": "^1.6",
-        "parsecsv/php-parsecsv": "^1.3"
+        "parsecsv/php-parsecsv": "^1.3",
+        "minishlink/web-push": "^9.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "X3CMS\\": [
+                "system/core/",
+                "system/models/",
+                "system/helpers/",
+                "system/drivers/",
+                "system/controllers/",
+                "cms/models/",
+                "cms/helpers/",
+                "cms/apis/"
+            ]
+        },
+        "classmap": [
+            "plugins/",
+            "system/core/X4Cache_core.php",
+            "system/core/X4Model_core.php",
+            "system/models/X4Dict_model.php",
+            "system/helpers/X4Array_helper.php",
+            "system/helpers/X4Files_helper.php",
+            "cms/apis/example_api.php",
+            "cms/models/Area_model.php",
+            "cms/models/Article_model.php",
+            "cms/models/Category_model.php",
+            "cms/models/Context_model.php",
+            "cms/models/Dictionary_model.php",
+            "cms/models/Group_model.php",
+            "cms/models/Language_model.php",
+            "cms/models/Memo_model.php",
+            "cms/models/Menu_model.php",
+            "cms/models/Page_model.php",
+            "cms/models/Permission_model.php",
+            "cms/models/Section_model.php",
+            "cms/models/Site_model.php",
+            "cms/models/User_model.php",
+            "cms/helpers/AdminUtils_helper.php",
+            "cms/helpers/X4App_helper.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "X3CMS\\Tests\\": "tests/"
+        }
     }
 }

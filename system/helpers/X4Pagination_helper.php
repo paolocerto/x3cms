@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use Generator;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -22,7 +25,7 @@ class X4Pagination_helper
 	{
 		$ipp = ($items_per_page) ? $items_per_page : PP;	// items per page
 		$n = sizeof($items);	// items
-		$p = ceil($n/$ipp);		// pages
+		$p = (int) ceil($n/$ipp);		// pages
 
         // (array of items to show, elements needed for pagination)
 		return (is_null($items))

@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -22,7 +25,7 @@ class X3banners_plugin extends X4Plugin_core implements X3plugin
 	public function __construct(X4Site_model $site)
 	{
 		parent::__construct($site);
-        $this->dict = new X4Dict_model(X4Route_core::$area, X4Route_core::$lang);
+        $this->dict = $this->getDict();
 	}
 
 	/**
@@ -49,7 +52,7 @@ class X3banners_plugin extends X4Plugin_core implements X3plugin
 	 */
 	private function banner_top(stdClass $page) : string
 	{
-		$mod = new X3banners_model($this->site->data->db);
+		$mod = $this->container->makeWithDb(X3banners_model::class, $this->site->data->db);
 		$banner = $mod->get_banner_by_id_page($page->id);
 
 		if ($banner)

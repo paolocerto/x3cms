@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -46,11 +49,11 @@ class Section_model extends X4Model_core
 	 */
 	public function get_items(int $id_page) : array
 	{
-		$sql = 'SELECT x.*, IF(p.id IS NULL, u.level, p.level) AS level
+		$sql = 'SELECT x.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
             FROM sections x
-			JOIN uprivs u ON u.id_area = x.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('pages').'
+			JOIN uprivs u ON u.id_area = x.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('pages').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = x.id_page
-			WHERE u.id_user = '.intval($_SESSION['xuid']).' AND x.id_page = '.$id_page.'
+			WHERE u.id_user = '.$this->uid.' AND x.id_page = '.$id_page.'
 			GROUP BY x.id
             ORDER BY x.progressive ASC';
 
@@ -138,6 +141,8 @@ class Section_model extends X4Model_core
 					WHERE p.id = '.$id_page);
 			}
 		}
+
+		return null;
 	}
 
 	/**
@@ -197,7 +202,7 @@ class Section_model extends X4Model_core
 
                         if ($result[1])
                         {
-                            AdminUtils_helper::set_priv($_SESSION['xuid'], $result[0], 'sections', $id_area);
+                            AdminUtils_helper::set_priv($this->uid, $result[0], 'sections', $id_area);
                         }
                     }
                 }
@@ -217,7 +222,7 @@ class Section_model extends X4Model_core
 	/**
 	 * Get section contents
 	 */
-	private function get_by_page(int $id_page, int $progressive) : stdClass
+	private function get_by_page(int $id_page, int $progressive) : stdClass|false
 	{
 		return $this->db->query_row('SELECT * FROM sections	WHERE id_page = '.$id_page.' AND progressive = '.$progressive);
 	}
@@ -313,7 +318,7 @@ class Section_model extends X4Model_core
 	{
 		return $this->db->query('SELECT x.*
 			FROM contexts x
-			JOIN uprivs u ON u.id_area = x.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('contexts').'
+			JOIN uprivs u ON u.id_area = x.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('contexts').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = x.id AND p.level > 0
 			WHERE
 				x.xon = 1 AND
@@ -334,23 +339,23 @@ class Section_model extends X4Model_core
 			? 'a.name ASC'
 			: 'a.id DESC';
 
-		return $this->db->query('SELECT a.*, c.xkey, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT a.*, c.xkey, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM articles a
 			LEFT JOIN contexts c ON c.id_area = a.id_area AND c.lang = a.lang AND c.code = a.code_context
-			JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('articles').'
+			JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('articles').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = a.id
 			WHERE a.xon = 1 AND a.id_area = '.$page->id_area.' AND a.lang = '.$this->db->escape($page->lang).' AND c.code < 3 AND
 				(
 				a.id_page = '.$page->id.' OR c.code != 1
 				)
-			GROUP BY a.bid
+			GROUP BY a.id, c.xkey, u.level, p.id, p.level
 			ORDER BY a.code_context ASC, '.$order);
 	}
 
 	/**
 	 * Get article by bid
 	 */
-	public function get_by_bid(string $bid) : stdClass
+	public function get_by_bid(string $bid) : stdClass|false
 	{
 		return $this->db->query_row('SELECT *
 			FROM articles

@@ -1,4 +1,8 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+use Exception;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -204,16 +208,16 @@ class '.$uname.'_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
 	/**
 	 * Default method
 	 */
-	public function _default()
+	public function _default(): void
 	{
 		// You can use this method to display an overview of items
 		// if you need to use parameters as $id_area and $lang you should use another method with parameters
@@ -321,6 +325,7 @@ If you want to fully use this method you have to create:</p>
 
 		// if you created a model for that controller
 		$mod = new '.$uname.'_model();
+        $mod->set_user($_SESSION[\'xuid\']);
 		if ($mod->is_sortable($id_area, $lang))
 		{
 		    $view->content->items = $mod->get_items($id_area, $lang, $qs);
@@ -646,9 +651,9 @@ class '.$uname.'_controller extends X4Cms_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 
 		// this if you have a login page in this private area
 		X4Utils_helper::logged(X4Route_core::get_id_area(), X4Route_core::$area.\'/login\');
@@ -676,9 +681,9 @@ class '.$uname.'_controller extends X4Cms_controller
     /**
 	 * Constructor
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::offline($this->site->data->xon, BASE_URL.\'msg/message/offline\');
 	}
 
@@ -973,9 +978,9 @@ class '.$uname.'_model extends X4Model_core
 		    ? \'x.xpos ASC\'
 		    : \'x.title ASC\';
 
-		return $this->db->query(\'SELECT x.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query(\'SELECT x.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM '.$table.' x
-			JOIN uprivs u ON u.id_area = x.id_area AND u.id_user = \'.intval($_SESSION[\'xuid\']).\' AND u.privtype = \\\''.$table.'\\\'
+			JOIN uprivs u ON u.id_area = x.id_area AND u.id_user = \'.$this->uid.\' AND u.privtype = \\\''.$table.'\\\'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = x.id
 			WHERE x.id_area = \'.$id_area.\' AND x.lang = \'.$this->db->escape($lang).$where.\'
 			GROUP BY x.id

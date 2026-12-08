@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -37,7 +39,7 @@ if ($tpl_in)
 		{
             $actions = AdminUtils_helper::link('edit', 'templates/edit/template/'.$theme.'/'.$i->id);
 
-			$actions .= '<a class="link" @click="pager(\''.BASE_URL.'templates/edit/css/'.$theme.'/'.$i->id.'\')" title="'._EDIT.' css">
+			$actions .= '<a class="link" @click="popup(\''.BASE_URL.'templates/edit/css/'.$theme.'/'.$i->id.'\')" title="'._EDIT.' css">
                 <i class="fa-solid fa-paintbrush fa -lg"></i>
             </a>';
 

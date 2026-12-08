@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -21,12 +23,14 @@ class Login_controller extends X4Cms_controller
 	 */
 	protected $admitted = []; // array('168.192.0.1', '192.168.0.3');
 
+    protected $max_failed = 5; // max failed attempts before lockout
+
 	/**
 	 * Constructor
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 
 		// check for locked login
 		if (!empty($this->admitted))
@@ -100,7 +104,7 @@ class Login_controller extends X4Cms_controller
 			// failure message
 			if ($_SESSION['failed'])
 			{
-				$view->content->msg = ($_SESSION['failed'] < 5)
+				$view->content->msg = ($_SESSION['failed'] < $this->max_failed)
 					? str_replace('XXX', $_SESSION['failed'], _FAILED_X_TIMES)
 					: _FAILED_TOO_TIMES;
 			}
@@ -117,7 +121,7 @@ class Login_controller extends X4Cms_controller
 	private function do_login(array $_post) : void
 	{
 		// check failure counter
-		if ($_SESSION['failed'] < 5)
+		if ($_SESSION['failed'] < $this->max_failed)
 		{
 			// fields to set in sessions
 			$fields = array(
@@ -153,7 +157,7 @@ class Login_controller extends X4Cms_controller
 				$_SESSION['id_area'] = 1;	// admin AREA ID
 
 				// refactory permissions
-				$mod = new Permission_model();
+				$mod = $this->container->make(Permission_model::class);
 				$mod->refactory($_SESSION['xuid']);
 
 				// log

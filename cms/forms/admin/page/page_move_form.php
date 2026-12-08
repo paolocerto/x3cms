@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -115,6 +117,7 @@ $fields[] = array(
 
     // here if the page is a subpage of home you have the option to choose the menù
     $mod = new Menu_model();
+    $mod->set_user($_SESSION['xuid']);
     $fields[] = array(
         'label' => _MENU,
         'type' => 'select',

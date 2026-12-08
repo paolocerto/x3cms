@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +21,9 @@ class Help_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -59,7 +61,7 @@ class Help_controller extends X3ui_controller
 	/**
 	 * Help on site
 	 */
-	public function local(bool $render = true)
+	public function local(bool $render = true): ?X4View_core
 	{
 		// load dictionaries
 		$this->dict->get_wordarray(array('help'));
@@ -70,7 +72,7 @@ class Help_controller extends X3ui_controller
 		$view = new X4View_core('sites/help');
 		$view->page = $page;
 
-		$mod = new Help_model();
+		$mod = $this->container->make(Help_model::class);
 		$view->items = $mod->get_subpages($page);
 
 		if ($render)

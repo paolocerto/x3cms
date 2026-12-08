@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -131,7 +134,7 @@ class X4Matches_model extends X4Model_core
  * Called by array_walk
  * Prefix item value
  */
-function prefix(&$item, $key, $prefix)
+function prefix(mixed &$item, mixed $key, mixed $prefix): void
 {
  	 $item = $prefix.$item;
 }

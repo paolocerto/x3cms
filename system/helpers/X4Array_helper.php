@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use Generator;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -290,15 +293,15 @@ class X4Array_helper
 	/**
 	 * Get next key array
 	 */
-	public static function get_next_key_array(array $array, mixed $key)
+	public static function get_next_key_array(array $array, mixed $key): int|string|null
 	{
 		$keys = array_keys($array);
 		$position = array_search($key, $keys);
 		if (isset($keys[$position + 1]))
 		{
-			$nextKey = $keys[$position + 1];
+			return $keys[$position + 1];
 		}
-		return $nextKey;
+		return null;
 	}
 
     /**
@@ -368,7 +371,7 @@ class X4Array_helper
     /**
 	 * Delete item from array by value
 	 */
-    public static function delete_value(array &$array, mixed $value)
+    public static function delete_value(array &$array, mixed $value): void
     {
         if (($key = array_search($value, $array)) !== false)
         {

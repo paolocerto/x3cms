@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -33,7 +35,7 @@ if (!empty($tabs))
                 // build the view
                 $view = new X4View_core($v[1]);
                 // get the section
-                $sections[] = '<div x-show="tabSelected === '.$c.'" class="relative mt-10">
+                $sections[] = '<div x-show="tabSelected === '.$c.'" class="mt-10">
                                 '.$view->render(false).'
                             </div>';
                 break;
@@ -44,18 +46,18 @@ if (!empty($tabs))
                     $init = 'x-init="loadURL(\''.$v[1].'\')"';
                 }
                 $buttons[] = '<button @click="tabSelected = '.$c.';loadURL(\''.$v[1].'\')"  type="button" class="tab" :class="{ \'link\': tabSelected === '.$c.' }">'.$k.'</button>';
-                $sections[] = '<div x-show="tabSelected === '.$c.'" class="relative mt-10" x-html="loadedSection"></div>';
+                $sections[] = '<div x-show="tabSelected === '.$c.'" class="mt-10" x-html="loadedSection"></div>';
                 break;
         }
         $c++;
     }
 
-    echo '<div x-data="tabs_box()" '.$init.' class="relative w-full">
+    echo '<div x-data="tabs_box()" '.$init.' class="w-full">
             <div class="tabs flex flex-cols md:flex-row space-x-1">
                 '.implode(NL, $buttons).'
             </div>
 
-            <div class="relative w-full mt-10 content">
+            <div class="w-full mt-10 content">
                 '.implode(NL, $sections).'
             </div>
         </div>';

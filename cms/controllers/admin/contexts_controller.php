@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class Contexts_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -40,8 +43,8 @@ class Contexts_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('contexts', 'articles'));
 
-		$area = new Area_model();
-		list($id_area, $areas) = $area->get_my_areas($this->site->data->id, $id_area);
+		$area = $this->container->make(Area_model::class);
+		list($id_area, $areas) = $area->set_user($_SESSION['xuid'])->get_my_areas($this->site->data->id, $id_area);
 
 		$page = $this->get_page('contexts');
 
@@ -60,7 +63,8 @@ class Contexts_controller extends X3ui_controller
         $view->areas = $areas;
         $view->url = 'contexts/index/XAREAX/XLANGX';
 
-		$mod = new Context_model();
+		$mod = $this->container->make(Context_model::class);
+		$mod->set_user($_SESSION['xuid']);
 		$view->content = new X4View_core('contexts/context_list');
         $view->content->page = $page;
 		$view->content->items = $mod->get_contexts($id_area, $lang);
@@ -86,7 +90,7 @@ class Contexts_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level($id_area, 'contexts', $id, $what);
 		if (is_null($msg))
 		{
-			$mod = new Context_model();
+			$mod = $this->container->make(Context_model::class);
 			$obj = $mod->get_by_id($id);
 
 			// default contexts cannot change status
@@ -115,7 +119,7 @@ class Contexts_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'contexts'));
 
-		$mod = new Context_model();
+		$mod = $this->container->make(Context_model::class);
 		$item = ($id)
 			? $mod->get_by_id($id)
 			: new Context_obj($id_area, $lang);
@@ -123,11 +127,11 @@ class Contexts_controller extends X3ui_controller
         $form_fields = new X4Form_core('context/context_edit');
 		$form_fields->item = $item;
 
-        $mod = new Area_model();
-        $form_fields->areas = $mod->get_areas();
+        $mod = $this->container->make(Area_model::class);
+        $form_fields->areas = $mod->set_user($_SESSION['xuid'])->get_areas();
 
-        $mod = new Language_model();
-        $form_fields->languages = $mod->get_languages();
+        $mod = $this->container->make(Language_model::class);
+        $form_fields->languages = $mod->set_user($_SESSION['xuid'])->get_languages();
 
 		$fields = $form_fields->render();
 
@@ -176,7 +180,7 @@ class Contexts_controller extends X3ui_controller
 				'xkey' => X4Utils_helper::slugify($_post['name'])
 			);
 
-			$mod = new Context_model();
+			$mod = $this->container->make(Context_model::class);
 
 			$check = $mod->exists($post, $id);
 			if ($check)
@@ -232,7 +236,7 @@ class Contexts_controller extends X3ui_controller
 	 */
 	public function delete(int $id) : void
 	{
-		$mod = new Context_model();
+		$mod = $this->container->make(Context_model::class);
 		$item = $mod->get_by_id($id, 'contexts', 'id, id_area, lang, name, code');
 
 		// only added context can be deleted
@@ -273,7 +277,7 @@ class Contexts_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level($item->id_area, 'contexts', $item->id, 'delete');
 		if (is_null($msg))
 		{
-			$mod = new Context_model();
+			$mod = $this->container->make(Context_model::class);
 			$result = $mod->delete($item->id);
 
 			$msg = AdminUtils_helper::set_msg($result);

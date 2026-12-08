@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -29,9 +32,9 @@ class Group_model extends X4Model_core
 	 */
 	public function get_groups() : array
 	{
-		return $this->db->query('SELECT g.*, a.title, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT g.*, a.title, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM xgroups g
-				JOIN uprivs u ON u.id_area = g.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('xgroups').'
+				JOIN uprivs u ON u.id_area = g.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('xgroups').'
 				LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = g.id
 				JOIN areas a ON a.id = g.id_area
 				ORDER BY a.id ASC, g.name ASC');
@@ -40,7 +43,7 @@ class Group_model extends X4Model_core
 	/**
 	 * Get a group by User ID
 	 */
-	public function get_group_by_user(int $id_user) : stdClass
+	public function get_group_by_user(int $id_user) : stdClass|false
 	{
 		return $this->db->query_row('SELECT g.*
 			FROM xgroups g

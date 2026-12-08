@@ -25,7 +25,7 @@ $SID = session_id();
  */
 if (!isset($_SESSION['token']))
 {
-	$_SESSION['token'] = uniqid(rand(), true);
+	$_SESSION['token'] = bin2hex(random_bytes(32));
 }
 
 /**
@@ -37,9 +37,10 @@ define('ROOT', $root.'/');
 
 /**
  * Define PATH: the CMS ROOT extended to the folder that contains the site with X3CMS
- * Absolute path
+ * Absolute path - dirname(__DIR__) walks one level up from public/ safely,
+ * avoiding the fragile str_replace('public', ...) which fires on paths like /public_html/
  */
-define('PATH', str_replace('public_html/public', 'public_html/', $_SERVER['DOCUMENT_ROOT']));
+define('PATH', dirname(__DIR__).'/');
 
 /**
  * Define SPATH: the path to x4webapp folder
@@ -83,11 +84,10 @@ define('X4START_TIME', microtime(true));
 define('X4START_MEMORY', memory_get_usage());
 
 /**
- * Composer autoload
+ * Composer autoload — provides classmap for system/ and cms/ classes,
+ * plus all Composer-managed vendor dependencies.
  */
-// if you use composer
-// better if you put it only where you need it
-// require 'vendor/autoload.php';
+require_once PATH.'vendor/autoload.php';
 
 /**
  * Load Configuration
@@ -105,6 +105,9 @@ else
 {
 	date_default_timezone_set(TIMEZONE);
 }
+
+use X3CMS\X4Route_core;
+use X3CMS\X4Core_core;
 
 /**
  * Load Router

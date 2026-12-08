@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -26,7 +28,7 @@ final class X4Bench_core
 		// page execution time
 		$time = microtime(TRUE) - X4START_TIME;
 		// Default DB
-		$driver = 'X4'.X4Core_core::$db['default']['db_type'].'_driver';
+		$driver = __NAMESPACE__.'\\X4'.X4Core_core::$db['default']['db_type'].'_driver';
 		$db = new $driver('default');
 
 		$out = str_replace(

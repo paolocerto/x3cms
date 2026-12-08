@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class Search_controller extends X4Cms_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged(3, 'public/home');
 	}
 
@@ -134,14 +137,14 @@ class Search_controller extends X4Cms_controller
         $results = [];
 
         // get searchable plugins
-        $plug = new X4Plugin_model();
+        $plug = $this->container->make(X4Plugin_model::class);
         $searchable = $plug->get_searchable($page->id_area);
         if ($searchable)
         {
             foreach ($searchable as $i)
             {
                 // model to load
-                $model = ucfirst($i->name).'_model';
+                $model = __NAMESPACE__.'\\'.ucfirst($i->name).'_model';
                 $mod = new $model;
 
                 // get page URL to use as link

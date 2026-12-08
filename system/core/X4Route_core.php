@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -191,11 +193,6 @@ final class X4Route_core
 		if (!empty(self::$args))
 		{
 			self::$control = array_shift(self::$args);
-            // fix for call_plugin
-            if (self::$control == 'call_plugin')
-            {
-                self::$control = 'plugin';
-            }
 		}
 
 		// method
@@ -221,13 +218,14 @@ final class X4Route_core
 		    if (isset(self::$locales[$code]))
 		    {
 		        self::$lang = $code;
-		        self::set_locale(self::$lang);
 		    }
             else
             {
-                self::$lang = 'it';
-                self::set_locale(self::$lang);
+                // fall back to the first defined locale rather than a hardcoded language
+                reset(self::$locales);
+                self::$lang = key(self::$locales);
             }
+            self::set_locale(self::$lang);
 		}
 	}
 
@@ -330,8 +328,8 @@ final class X4Route_core
 	        ? self::$uri
 	        : str_replace('?'.self::$query_string, '', self::$uri);
 
-        $port = ($_SERVER['SERVER_PORT'] == 8090)
-            ? ':8090'
+        $port = (!in_array((int) $_SERVER['SERVER_PORT'], [80, 443]))
+            ? ':'.(int) $_SERVER['SERVER_PORT']
             : '';
 
 		return self::$protocol.'://'.$_SERVER['SERVER_NAME'].$port.$uri;

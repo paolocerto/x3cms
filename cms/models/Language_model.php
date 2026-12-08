@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -35,15 +38,15 @@ class Language_model extends X4Model_core
 			: '';
 
         $fields = $full
-            ? 'l.*, IF(p.id IS NULL, u.level, p.level) AS level'
+            ? 'l.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level'
             : 'l.code, l.language';
 
 		return $this->db->query('SELECT '.$fields.'
 				FROM languages l
-				JOIN uprivs u ON u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('languages').'
+				JOIN uprivs u ON u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('languages').'
 				LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = l.id AND p.level > 0
 				'.$where.'
-				GROUP BY l.id
+				GROUP BY l.id, p.id, u.level, p.level
 				ORDER BY l.language ASC');
 	}
 
@@ -162,7 +165,7 @@ class Language_model extends X4Model_core
 	/**
 	 * Get language by code
 	 */
-	public function get_language_by_code(string $code) : stdClass
+	public function get_language_by_code(string $code) : stdClass|false
 	{
 		return $this->db->query_row('SELECT language, rtl FROM languages WHERE code = '.$this->db->escape($code));
 	}
@@ -173,10 +176,10 @@ class Language_model extends X4Model_core
 	 */
 	public function get_seo_data(int $id_area) : array
 	{
-		return $this->db->query('SELECT DISTINCT a.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT DISTINCT a.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM alang a
 				JOIN languages l ON l.code = a.code
-				JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('areas').'
+				JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('areas').'
 				LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = a.id_area AND p.level > 0
 				WHERE a.id_area = '.$id_area.'
 				ORDER BY a.language ASC');
@@ -218,13 +221,13 @@ class Language_model extends X4Model_core
 		$sql = [];
 
 		// update items with new_lang with temporary
-		$sql[] = 'UPDATE `'.$table.'` SET lang = \'xx\' WHERE lang = '.$this->db->escape($new_lang);
+		$sql[] = 'UPDATE '.$table.' SET lang = \'xx\' WHERE lang = '.$this->db->escape($new_lang);
 
 		// update items with old_lang with new_lang
-		$sql[] = 'UPDATE `'.$table.'` SET lang = '.$this->db->escape($new_lang).' WHERE lang = '.$this->db->escape($old_lang);
+		$sql[] = 'UPDATE '.$table.' SET lang = '.$this->db->escape($new_lang).' WHERE lang = '.$this->db->escape($old_lang);
 
 		// update items with temporary with old_lang
-		$sql[] = 'UPDATE `'.$table.'` SET lang = '.$this->db->escape($old_lang).' WHERE lang = \'xx\'';
+		$sql[] = 'UPDATE '.$table.' SET lang = '.$this->db->escape($old_lang).' WHERE lang = \'xx\'';
 
 		return $this->db->multi_exec($sql);
 	}

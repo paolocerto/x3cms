@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class Categories_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -41,8 +44,8 @@ class Categories_controller extends X3ui_controller
 		// load dictionary
 		$this->dict->get_wordarray(array('categories', 'articles'));
 
-		$area = new Area_model();
-		list($id_area, $areas) = $area->get_my_areas($this->site->data->id, $id_area);
+		$area = $this->container->make(Area_model::class);
+		list($id_area, $areas) = $area->set_user($_SESSION['xuid'])->get_my_areas($this->site->data->id, $id_area);
 
 		$lang = (empty($lang))
 			? X4Route_core::$lang
@@ -60,7 +63,8 @@ class Categories_controller extends X3ui_controller
                 _MEMO
             ).$this->actions($id_area, $lang, $tag);
 
-		$mod = new Category_model();
+		$mod = $this->container->make(Category_model::class);
+		$mod->set_user($_SESSION['xuid']);
 		$tags = $mod->get_tags($id_area, $lang);
 
         // switchers
@@ -101,7 +105,7 @@ class Categories_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level($id_area, 'categories', $id, $what);
 		if (is_null($msg))
 		{
-			$mod = new Category_model();
+			$mod = $this->container->make(Category_model::class);
 			$result = $mod->update($id, array($what => $value));
 
 			$this->dict->get_words();
@@ -125,7 +129,7 @@ class Categories_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'categories'));
 
-		$mod = new Category_model();
+		$mod = $this->container->make(Category_model::class);
 		$item = ($id)
 			? $mod->get_by_id($id)
 			: new Category_obj($id_area, $lang, $tag);
@@ -134,11 +138,11 @@ class Categories_controller extends X3ui_controller
         $form_fields = new X4Form_core('category/category_edit');
 		$form_fields->item = $item;
 
-        $mod = new Area_model();
-        $form_fields->areas = $mod->get_areas();
+        $mod = $this->container->make(Area_model::class);
+        $form_fields->areas = $mod->set_user($_SESSION['xuid'])->get_areas();
 
-        $mod = new Language_model();
-        $form_fields->languages = $mod->get_languages();
+        $mod = $this->container->make(Language_model::class);
+        $form_fields->languages = $mod->set_user($_SESSION['xuid'])->get_languages();
 
 		$fields = $form_fields->render();
 
@@ -188,7 +192,7 @@ class Categories_controller extends X3ui_controller
 				'tag' => X4Utils_helper::slugify($_post['tag'])
 			);
 
-			$mod = new Category_model();
+			$mod = $this->container->make(Category_model::class);
 
 			$check = $mod->exists($post, $id);
 			if ($check)
@@ -227,7 +231,7 @@ class Categories_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'categories'));
 
-		$mod = new Category_model();
+		$mod = $this->container->make(Category_model::class);
 		$item = $mod->get_by_id($id, 'categories', 'id, id_area, lang, tag, title');
 
 		$fields = [];
@@ -264,7 +268,7 @@ class Categories_controller extends X3ui_controller
 
 		if (is_null($msg))
 		{
-			$mod = new Category_model();
+			$mod = $this->container->make(Category_model::class);
 			$result = $mod->delete($item->id);
 
 			$msg = AdminUtils_helper::set_msg($result);

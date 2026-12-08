@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -21,7 +24,7 @@ class X4cookie_plugin extends X4Plugin_core implements X3plugin
 	public function __construct(X4Site_model $site)
 	{
 		parent::__construct($site);
-		$this->dict = new X4Dict_model(X4Route_core::$area, X4Route_core::$lang);
+		$this->dict = $this->getDict();
 	}
 
 	/**
@@ -35,10 +38,7 @@ class X4cookie_plugin extends X4Plugin_core implements X3plugin
 		switch ($p[0])
 		{
         case 'alert':
-            // if already set we offer link to change previous choices
-			$alert = !isset($_COOKIE[COOKIE.'_policy']);
-
-            return $this->cookie_setup($page, $alert);
+            return $this->cookie_setup($page);
 			break;
 
 		default:
@@ -51,13 +51,15 @@ class X4cookie_plugin extends X4Plugin_core implements X3plugin
 	 * Cookie config
      * here we offer the option to change previous choices
 	 */
-	private function cookie_setup(stdClass $page, bool $alert) : string
+	private function cookie_setup(stdClass $page) : string
 	{
         // get conf
 		$conf = $this->site->get_module_param('x4cookie', $page->id_area);
 
         $init = '';
-        if ($alert)
+
+        // if already set we offer link to change previous choices
+		if (!isset($_COOKIE[COOKIE.'_policy']))
         {
             // we don't open the modal on the info page
             if (!empty($conf['url']) && $conf['url'] == $page->url)
@@ -84,9 +86,11 @@ class X4cookie_plugin extends X4Plugin_core implements X3plugin
 
             $cookie = json_decode(base64_decode($_COOKIE[COOKIE.'_policy']), true);
 
-            $thirdy = $cookie['thirdy']
-                ? 'true'
-                : 'false';
+            //echo '<!-- cookie policy: '.$_COOKIE[COOKIE.'_policy'].' -->';
+
+            $thirdy = !isset($cookie['thirdy']) || !$cookie['thirdy']
+                ? 'false'
+                : 'true';
 
             if (!isset($_SESSION['thirdy']) || $_SESSION['thirdy'] !== $thirdy)
             {
@@ -114,7 +118,7 @@ class X4cookie_plugin extends X4Plugin_core implements X3plugin
         }';
 
 		return '
-<dix
+<div
     id="x4cookie_cfg"
     class="fixed text-white z-10 left-0 pl-8 bottom-0 pb-8"
 
@@ -133,8 +137,9 @@ function cookier() {
             window.dispatchEvent(event);
         },
         setup() {
-            let str = JSON.stringify({tech: true, thirdy: this.thirdy});
-            document.cookie="'.COOKIE.'_policy="+btoa(str)+";expires='.gmdate(DATE_COOKIE, strtotime('next year')).';path=/;SameSite=Strict;Secure";
+            let tmp = JSON.parse(JSON.stringify(this.thirdy));
+            let str = JSON.stringify({tech: true, thirdy: tmp});
+            document.cookie="'.COOKIE.'_policy="+btoa(str)+";expires=" + new Date(Date.now() + 365 * 86400000).toUTCString() + ";path=/;SameSite=Strict;Secure";
             location.reload();
         }
     }
@@ -224,6 +229,10 @@ function cookier() {
             $more = '<button type="button" class="btn gray" onclick="window.location.href=\''.$this->site->data->domain.BASE_URL.$conf['url'].'\'">'._X4COOKIE_MORE_INFO.'</button>';
         }
 
+        // Default to unchecked; overridden below if the cookie is already set
+        $thirdy = '';
+        $profile = '';
+
         $view = new X4View_core('default/modal');
         $view->title = _X4COOKIE_SETUP;
         if (isset($_COOKIE[COOKIE.'_policy']))
@@ -231,11 +240,11 @@ function cookier() {
             $view->title = _X4COOKIE_CONFIG;
             $data = json_decode(base64_decode($_COOKIE[COOKIE.'_policy']), true);
 
-            $thirdy = (is_null($data['thirdy']) || empty($data['thirdy']))
+            $thirdy = (!isset($data['thirdy']) || !$data['thirdy'])
                 ? ''
                 : 'checked';
 
-            $profile = (!isset($data['profile']) || is_null($data['profile']) || empty($data['profile']))
+            $profile = (!isset($data['profile']) || !$data['profile'])
                 ? ''
                 : 'checked';
         }
@@ -245,8 +254,6 @@ function cookier() {
             $view->close = '';
         }
 
-
-
         $view->content = new X4View_core('x4cookie_settings', 'x4cookie');
         $view->content->conf = $conf;
         $view->content->thirdy = $thirdy;
@@ -254,17 +261,6 @@ function cookier() {
         $view->content->more = $more;
 
         echo $view->render(false);
-	}
-
-	/**
-	 * SAMPLE method
-	 */
-	private function test($a, $b)
-	{
-		// TO DO
-		/*
-		Here you can execute an action or you can get data to display
-		*/
 	}
 
 }

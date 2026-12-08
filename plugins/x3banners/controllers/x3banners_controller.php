@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -21,9 +24,9 @@ class X3banners_controller extends X3ui_controller implements X3plugin_controlle
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -57,8 +60,8 @@ class X3banners_controller extends X3ui_controller implements X3plugin_controlle
         // switchers
         $view->id_area = $id_area;
         $view->lang = $lang;
-        $mod = new Area_model();
-		$view->areas = $mod->get_areas();
+        $mod = $this->container->make(Area_model::class);
+		$view->areas = $mod->set_user($_SESSION['xuid'])->get_areas();
         $view->url = 'x3banners/mod/XAREAX/XLANGX';
 
 		$view->content = new X4View_core('admin/x3banners_list', 'x3banners');
@@ -66,7 +69,7 @@ class X3banners_controller extends X3ui_controller implements X3plugin_controlle
 		$view->content->pp = $pp;
         $view->content->qs = $qs;
 
-		$mod = new X3banners_model($this->site->data->db);
+		$mod = $this->container->makeWithDb(X3banners_model::class, $this->site->data->db);
 
 		$view->content->items = X4Pagination_helper::paginate($mod->get_items($id_area, $lang, $qs), $pp);
         $view->content->pages = $mod->get_pages($id_area, $lang);
@@ -95,7 +98,7 @@ class X3banners_controller extends X3ui_controller implements X3plugin_controlle
         $msg = AdminUtils_helper::chk_priv_level($id_area, 'x3_banners', $id, $what);
 		if (is_null($msg))
 		{
-			$mod = new X3banners_model($this->site->data->db);
+			$mod = $this->container->makeWithDb(X3banners_model::class, $this->site->data->db);
 			$result = $mod->update($id, array($what => $value));
 
 			$this->dict->get_words();
@@ -119,7 +122,7 @@ class X3banners_controller extends X3ui_controller implements X3plugin_controlle
 	{
 		$this->dict->get_wordarray(array('form', 'x3banners'));
 
-		$mod = new X3banners_model($this->site->data->db);
+		$mod = $this->container->makeWithDb(X3banners_model::class, $this->site->data->db);
 		$item = ($id)
 			? $mod->get_by_id($id)
 			: new Obj_x3banners($id_area, $lang);
@@ -172,6 +175,7 @@ class X3banners_controller extends X3ui_controller implements X3plugin_controlle
 				'id_area' => $_post['id_area'],
 				'lang' => $_post['lang'],
 				'title' => $_post['title'],
+                'name' => X4Utils_helper::slugify($_post['title']),
 				'description' => $_post['description'],
                 'id_page' => $_post['id_page'],
                 'start_date' => $_post['start_date'].':00',
@@ -180,20 +184,22 @@ class X3banners_controller extends X3ui_controller implements X3plugin_controlle
                 'gradient' => intval(isset($_post['gradient'])),
                 'fg_color' => $_post['fg_color'],
                 'link_color' => $_post['link_color'],
-                'auto_hide' => $_post['auto_hide']
+                'auto_hide' => $_post['auto_hide'],
 			);
 
             $post['bg_color2'] = ($post['gradient'])
                 ? $_post['bg_color2']
                 : $_post['bg_color1'];
 
-            $mod = new X3banners_model($this->site->data->db);
+            $mod = $this->container->makeWithDb(X3banners_model::class, $this->site->data->db);
             if ($_post['id'])
             {
                 $result = $mod->update($_post['id'], $post);
             }
             else
             {
+                $post['xlock'] = 0;
+                $post['xon'] = 0;
                 $result = $mod->insert($post);
             }
 
@@ -222,7 +228,7 @@ class X3banners_controller extends X3ui_controller implements X3plugin_controlle
 	{
 		$this->dict->get_wordarray(array('form', 'x3banners'));
 
-		$mod = new X3banners_model($this->site->data->db);
+		$mod = $this->container->makeWithDb(X3banners_model::class, $this->site->data->db);
 		$item = $mod->get_by_id($id, 'x3_banners', 'id, id_area, title');
 
 		$fields = [];
@@ -256,7 +262,7 @@ class X3banners_controller extends X3ui_controller implements X3plugin_controlle
 		$msg = AdminUtils_helper::chk_priv_level($item->id_area, 'x3_banners', $item->id, 'delete');
 		if (is_null($msg))
 		{
-			$mod = new X3banners_model($this->site->data->db);
+			$mod = $this->container->makeWithDb(X3banners_model::class, $this->site->data->db);
 			$result = $mod->delete($item->id, 'x3_banners');
 
 			$msg = AdminUtils_helper::set_msg($result);

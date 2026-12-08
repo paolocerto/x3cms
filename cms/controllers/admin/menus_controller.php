@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class Menus_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -51,8 +54,8 @@ class Menus_controller extends X3ui_controller
 		$view->content->id_theme = $id_theme;
 		$view->content->theme = $theme_name;
 
-		$mod = new Menu_model();
-		$view->content->menus = $mod->get_menus_by_theme($id_theme);
+		$mod = $this->container->make(Menu_model::class);
+		$view->content->menus = $mod->set_user($_SESSION['xuid'])->get_menus_by_theme($id_theme);
 		$view->render(true);
 	}
 
@@ -74,7 +77,7 @@ class Menus_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'menus', $id, $what);
 		if (is_null($msg))
 		{
-			$menus = new Menu_model();
+			$menus = $this->container->make(Menu_model::class);
 			$result = $menus->update($id, array($what => $value));
 
 			$this->dict->get_words();
@@ -98,7 +101,7 @@ class Menus_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'menus'));
 
-		$mod = new Menu_model();
+		$mod = $this->container->make(Menu_model::class);
 		$item = ($id)
 			? $mod->get_by_id($id)
 			: new Menu_obj($id_theme);
@@ -152,7 +155,7 @@ class Menus_controller extends X3ui_controller
 				'description' => $_post['description']
 			);
 
-			$mod = new Menu_model();
+			$mod = $this->container->make(Menu_model::class);
 
 			$result = ($_post['id'])
                 ? $mod->update($_post['id'], $post)
@@ -184,7 +187,7 @@ class Menus_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'menus'));
 
-		$mod = new Menu_model();
+		$mod = $this->container->make(Menu_model::class);
 		$item = $mod->get_by_id($id, 'menus', 'id, name, id_theme');
 
 		$fields = [];
@@ -219,7 +222,7 @@ class Menus_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'menus', $item->id, 'delete');
 		if (is_null($msg))
 		{
-			$mod = new Menu_model();
+			$mod = $this->container->make(Menu_model::class);
 			$result = $mod->delete($item->id);
 
 			$msg = AdminUtils_helper::set_msg($result);

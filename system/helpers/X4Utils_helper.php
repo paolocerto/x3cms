@@ -1,4 +1,8 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+use Exception;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -28,7 +32,7 @@ class X4Utils_helper
 	/**
 	 * Check if user need to be logged
 	 */
-	public static function logged(int $id_area = 1, string $login_location = 'admin/login', string $users_table = 'users')
+	public static function logged(int $id_area = 1, string $login_location = 'admin/login', string $users_table = 'users'): void
 	{
 		if (!isset($_SESSION['site']) || $_SESSION['site'] != SITE || $_SESSION['id_area'] != $id_area)
 		{
@@ -73,7 +77,7 @@ class X4Utils_helper
 	/**
 	 * Check if site is offline
 	 */
-	public static function offline(int $site_status, string $offline_url)
+	public static function offline(int $site_status, string $offline_url): void
 	{
 		if (!$site_status && !isset($_SESSION['xuid']) && X4Route_core::$control != 'offline')
 		{
@@ -93,7 +97,7 @@ class X4Utils_helper
 	/**
 	 * Define a personal base URL
 	 */
-	public static function set_mybase_url(string $base_url)
+	public static function set_mybase_url(string $base_url): void
 	{
 		define('MYBASE_URL', $base_url);
 	}
@@ -101,7 +105,7 @@ class X4Utils_helper
 	/**
 	 * Put the message into a session variable
 	 */
-	public static function set_msg(mixed $res, string $ok = _MSG_OK, string $ko = _MSG_ERROR)
+	public static function set_msg(mixed $res, string $ok = _MSG_OK, string $ko = _MSG_ERROR): void
 	{
         switch (gettype($res))
 		{
@@ -117,7 +121,7 @@ class X4Utils_helper
 	/**
 	 * Get field's error message from a form and put it into a session variable if set_session is true
 	 */
-	public static function set_error(array $fields, string $title = '_form_not_valid', string $return = 'session')
+	public static function set_error(array $fields, string $title = '_form_not_valid', string $return = 'session'): array|string|null
 	{
 		$dict = new X4Dict_model(X4Route_core::$folder, X4Route_core::$lang);
 		$msg = $dict->get_word($title, 'form');
@@ -378,7 +382,7 @@ class X4Utils_helper
 	/**
 	 * Disable caching
 	 */
-	public static function nocache()
+	public static function nocache(): void
 	{
 		if (!defined('NOCACHE'))
         {

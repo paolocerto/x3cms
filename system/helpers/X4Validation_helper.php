@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -164,7 +166,7 @@ class X4Validation_helper
 		$e = true;
 
 		// check x4token
-		if (!isset(self::$data['x4token']) || self::$data['x4token'] != md5($_SESSION['token'].$form_name))
+		if (!isset(self::$data['x4token']) || !hash_equals(md5($_SESSION['token'].$form_name), self::$data['x4token']))
 		{
 			$e = false;
             $fields[] = [
@@ -174,7 +176,7 @@ class X4Validation_helper
                 'value' => '',
                 'error' => [['msg' => '_session_expired']]
             ];
-            $_SESSION['token'] = uniqid(rand(), true);
+            $_SESSION['token'] = bin2hex(random_bytes(32));
 		}
 		else
 		{
@@ -205,7 +207,7 @@ class X4Validation_helper
     /**
      * Validate field
      */
-    private static function validateField(array &$field, bool &$e)
+    private static function validateField(array &$field, bool &$e): void
     {
         if (isset($field['rule']) && !empty($field['rule']))
 		{
@@ -242,7 +244,7 @@ class X4Validation_helper
     /**
      * Assign value
      */
-    private static function assignValue(array &$field)
+    private static function assignValue(array &$field): void
     {
         switch($field['type'])
         {
@@ -378,7 +380,7 @@ class X4Validation_helper
 	/**
 	 * Required rule
 	 */
-	private static function _required(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _required(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (!isset($field['name']) || self::is_empty($field['name']))
 		{
@@ -390,7 +392,7 @@ class X4Validation_helper
     /**
 	 * Required_json rule
 	 */
-	private static function _required_json(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _required_json(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (!isset($field['name']) || self::is_empty($field['name']) || $_post[$field['name']] == '[]')
 		{
@@ -402,7 +404,7 @@ class X4Validation_helper
 	/**
 	 * Hidden Required rule
 	 */
-	private static function _hidden_req(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _hidden_req(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		self::_required($field, $tok, $e,  $_post, $_files);
 	}
@@ -414,7 +416,7 @@ class X4Validation_helper
      * Related value can have a prefix (!, gt_, lt_ and bt_) for (different, greater than, lower than and between two values saparated with #)
      * This rule for more options works by default like an AND, if only a rule is false the field is not required
 	 */
-	private static function _requiredif(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _requiredif(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (self::is_empty($field['name']))
 		{
@@ -520,7 +522,7 @@ class X4Validation_helper
 	 * If empty rule
 	 * if the field defined in tok[1] is empty (or not set) then catch an error
 	 */
-	private static function _ifempty(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _ifempty(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 	    // there are multiple fields in tok[1]?
 		$toks = explode(':', $tok[1]);
@@ -547,7 +549,7 @@ class X4Validation_helper
 	 * Hidden If empty rule
 	 * if the field defined in tok[1] is empty (or not set) then catch an error
 	 */
-	private static function _hidden_ifempty(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _hidden_ifempty(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 	    if (
             self::is_empty($field['name']) &&
@@ -566,7 +568,7 @@ class X4Validation_helper
 	 * if tok[1] field has a specific value stored in tok[2] then check if tok[3] is empty
 	 * tok[] = rule name, tok[1] = field that triggers the check, tok[2] = value that triggers, tok[3] = field that if empty triggers the required
 	 */
-	private static function _required_ifempty(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _required_ifempty(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		// only if isset the field defined in $tok[1]
 		if (self::is_empty($field['name']))
@@ -672,7 +674,7 @@ class X4Validation_helper
 	 * field is required if tok[1] contains a specific string set in tok[2]
 	 * tok[] = rule name, tok[1] = field that triggers the check, tok[2] = string that triggers the required
 	 */
-	private static function _required_ifcontains(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _required_ifcontains(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		// only if isset the field defined in $tok[1]
 		if (self::is_empty($field['name']))
@@ -691,7 +693,7 @@ class X4Validation_helper
      * Set a rule on a field if another field  has a specific value
 	 * tok[] = rule name, tok[1] = field that triggers the check, tok[2] = value that triggers, tok[3] = is the validation rule to apply on tok
 	 */
-	private static function _checkif(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _checkif(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
         // check for not
 		$tok2 = str_replace('!', '', $tok[2]);
@@ -710,7 +712,7 @@ class X4Validation_helper
 	 * Equal rule
 	 * if the field value and the field value defined in tok[1] are differents then catch an error
 	 */
-	private static function _equal(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _equal(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if ($_post[$field['name']] != $_post[$tok[1]])
 		{
@@ -726,7 +728,7 @@ class X4Validation_helper
 	 * Different rule
 	 * if the field value and the field value defined in tok[1] are equals then catch an error
 	 */
-	private static function _different(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _different(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if ($_post[$field['name']] == $_post[$tok[1]])
 		{
@@ -742,7 +744,7 @@ class X4Validation_helper
 	 * Different IF rule
 	 * if the field value and the field value defined in tok[1] are equals then catch an error
 	 */
-	private static function _different_if(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _different_if(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (
             isset($_post[$tok[2]]) &&                   // for checkboxes
@@ -761,7 +763,7 @@ class X4Validation_helper
 	 * Sizes rule
 	 * if the sizes of the image uploaded are greater than defined in tok[1] (width) and tok[2] (height) then catch an error
 	 */
-	private static function _sizes(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _sizes(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (isset($_files[$field['name']]) && is_uploaded_file($_files[$field['name']]['tmp_name']))
 		{
@@ -778,7 +780,7 @@ class X4Validation_helper
 	 * Small rule
 	 * if the sizes of the image uploaded are lower than defined in tok[1] (width) and tok[2] (height) then catch an error
 	 */
-	private static function _small(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _small(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (isset($_files[$field['name']]) && is_uploaded_file($_files[$field['name']]['tmp_name']))
 		{
@@ -795,7 +797,7 @@ class X4Validation_helper
 	 * Weight rule
 	 * if the weight of the file uploaded are greater than defined in tok[1] (file size in Kilobytes) then catch an error
 	 */
-	private static function _weight(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _weight(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (isset($_files[$field['name']]) && is_uploaded_file($_files[$field['name']]['tmp_name']))
 		{
@@ -811,7 +813,7 @@ class X4Validation_helper
 	 * Captcha rule
 	 * if the value is different from the session stored captcha value then catch an error
 	 */
-	private static function _captcha(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _captcha(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (!isset($_SESSION['captcha']) || strtolower($_post[$field['name']]) != strtolower($_SESSION['captcha']))
 		{
@@ -824,7 +826,7 @@ class X4Validation_helper
 	 * Mail rule
 	 * if the value is not a valid email address then catch an error
 	 */
-	private static function _mail(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _mail(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$mail = explode('|', strtolower(trim($_post[$field['name']])));
 
@@ -842,7 +844,7 @@ class X4Validation_helper
 	 * URL rule
 	 * if the value is not a valid URL then catch an error
 	 */
-	private static function _url(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _url(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$url = trim($_post[$field['name']]);
 		if (!X4Checker_helper::check_url($url))
@@ -856,7 +858,7 @@ class X4Validation_helper
 	 * Phone rule
 	 * if the value is not a valid phone number then catch an error
 	 */
-	private static function _phone(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _phone(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$val = str_replace(array(' ', '-', '/', '+'), '', $_post[$field['name']]);
 		if (!preg_match('/^([0-9])*?$/', $val))
@@ -870,7 +872,7 @@ class X4Validation_helper
 	 * Depends rule
 	 * if the value in the field defined in tok[1] is not set or empty then catch an error
 	 */
-	private static function _depends(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _depends(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (
             !isset($_post[$tok[1]]) || (
@@ -890,7 +892,7 @@ class X4Validation_helper
 	 * Contains rule
 	 * check if the value of the field desn't contain the string in tok[1] then catch an error
 	 */
-	private static function _contains(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _contains(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		// get minimum limit
 		$n = (isset($tok[2]))
@@ -911,7 +913,7 @@ class X4Validation_helper
 	 * In array rule (or not in array if tok[2] == '!')
 	 * if the value is not in an array of selections (multiple select) then catch an error
 	 */
-	private static function _inarray(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _inarray(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
         if (
                 isset($tok[2]) &&
@@ -948,7 +950,7 @@ class X4Validation_helper
 	 * Selected rule
 	 * check if selected values in a multiple select are less, equal or more than required then catch an error
 	 */
-	private static function _selected(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _selected(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
         if (!is_array($_post[$field['name']]))
 		{
@@ -973,7 +975,7 @@ class X4Validation_helper
 	 * Length rule
 	 * if the value length is different from tok[1] then catch an error
 	 */
-	private static function _length(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _length(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$len = strlen($_post[$field['name']]);
 		if ($len != $tok[1])
@@ -990,7 +992,7 @@ class X4Validation_helper
 	 * Min length rule
 	 * if the value length is lower than tok[1] then catch an error
 	 */
-	private static function _minlength(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _minlength(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$len = strlen($_post[$field['name']]);
 		if ($len < $tok[1])
@@ -1007,7 +1009,7 @@ class X4Validation_helper
 	 * Max length rule
 	 * if the value length is greater than tok[1] then catch an error
 	 */
-	private static function _maxlength(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _maxlength(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$len = strlen($_post[$field['name']]);
 		if ($len > $tok[1])
@@ -1024,7 +1026,7 @@ class X4Validation_helper
 	 * Alphabetic rule
 	 * if the value contains not alphabetic chars then catch an error
 	 */
-	private static function _alpha(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _alpha(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (sizeof($tok) > 1)
 		{
@@ -1051,7 +1053,7 @@ class X4Validation_helper
 	 * Alphanumeric rule
 	 * if the value contains not alphanumeric chars then catch an error
 	 */
-	private static function _alphanumeric(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _alphanumeric(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (!preg_match('/^([a-zA-Z0-9._-]*)$/', $_post[$field['name']]))
 		{
@@ -1064,7 +1066,7 @@ class X4Validation_helper
 	 * Password rule
 	 * if the value contains not alphanumeric chars or symbols then catch an error
 	 */
-	private static function _password(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _password(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (!strpbrk($_post[$field['name']], 'ABCDEFGHIJKLMNOPQRSTUVXYWZ'))
 		{
@@ -1097,7 +1099,7 @@ class X4Validation_helper
 	 * Numeric rule
 	 * if the value contains not numeric chars then catch an error
 	 */
-	private static function _numeric(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _numeric(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$_post[$field['name']] = str_replace(',', '.', $_post[$field['name']]);
 		if (!is_numeric($_post[$field['name']]))
@@ -1111,7 +1113,7 @@ class X4Validation_helper
 	 * Color rule
 	 * if the value is not a valide HEX color then catch an error
 	 */
-	private static function _color(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _color(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (!preg_match('/^\#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/', $_post[$field['name']]))
 		{
@@ -1124,7 +1126,7 @@ class X4Validation_helper
 	 * Greater rule
 	 * if the value is lower or equal than the value of the field defined in tok[1] then catch an error
 	 */
-	private static function _greater(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _greater(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$_post[$field['name']] = str_replace(',', '.', $_post[$field['name']]);
 		$_post[$tok[1]] = str_replace(',', '.', $_post[$tok[1]]);
@@ -1142,7 +1144,7 @@ class X4Validation_helper
 	 * Greater_equal rule
 	 * if the value is lower than the value of the field defined in tok[1] then catch an error
 	 */
-	private static function _greater_equal(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _greater_equal(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$_post[$field['name']] = str_replace(',', '.', $_post[$field['name']]);
 		$_post[$tok[1]] = str_replace(',', '.', $_post[$tok[1]]);
@@ -1160,7 +1162,7 @@ class X4Validation_helper
 	 * Less rule
 	 * if the value is greater than the value of the field defined in tok[1] then catch an error
 	 */
-	private static function _less(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _less(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$_post[$field['name']] = str_replace(',', '.', $_post[$field['name']]);
 		$_post[$tok[1]] = str_replace(',', '.', $_post[$tok[1]]);
@@ -1178,7 +1180,7 @@ class X4Validation_helper
 	 * Lower_equal rule
 	 * if the value is greater than the value of the field defined in tok[1] then catch an error
 	 */
-	private static function _lower_equal(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _lower_equal(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$_post[$field['name']] = str_replace(',', '.', $_post[$field['name']]);
 		$_post[$tok[1]] = str_replace(',', '.', $_post[$tok[1]]);
@@ -1196,7 +1198,7 @@ class X4Validation_helper
 	 * Max rule
 	 * if the value is greater than the value defined in tok[1] then catch an error
 	 */
-	private static function _max(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _max(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$_post[$field['name']] = str_replace(',', '.', $_post[$field['name']]);
 		$tok[1] = str_replace(',', '.', $tok[1]);
@@ -1214,7 +1216,7 @@ class X4Validation_helper
 	 * Min rule
 	 * if the value is lower than the value defined in tok[1] then catch an error
 	 */
-	private static function _min(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _min(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$_post[$field['name']] = str_replace(',', '.', $_post[$field['name']]);
 		$tok[1] = str_replace(',', '.', $tok[1]);
@@ -1232,7 +1234,7 @@ class X4Validation_helper
 	 * Date rule
 	 * if the value is not a valid date then catch an error
 	 */
-	private static function _date(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _date(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if ($_post[$field['name']] != '0000-00-00')
 		{
@@ -1268,7 +1270,7 @@ class X4Validation_helper
 	 * Time rule
 	 * if the value is not a valid time then catch an error
 	 */
-	private static function _time(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _time(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		$value = (isset($_post['time_format']))
 			? X4Time_helper::reformat($_post[$field['name']], $_post['time_format'], 'H:i')
@@ -1285,7 +1287,7 @@ class X4Validation_helper
 	 * Timer rule
 	 * if the value is not a valid timer then catch an error
 	 */
-	private static function _timer(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _timer(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if(!preg_match('/^(([0-9])*):([0-5][0-9])((:([0-5][0-9]))*)$/', $_post[$field['name']]))
 		{
@@ -1298,7 +1300,7 @@ class X4Validation_helper
 	 * Datetime rule
 	 * if the value is not a valid datetime then catch an error
 	 */
-	private static function _datetime(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _datetime(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if ($_post[$field['name']] != '0000-00-00 00:00:00')
 		{
@@ -1386,7 +1388,7 @@ class X4Validation_helper
 	 * After rule
 	 * if the value is not a date after another field date then catch an error
 	 */
-	private static function _after(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _after(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		list($value, $related) = self::handle_dates($field, $tok, $_post);
 		if (strtotime($value) <= strtotime($related))
@@ -1403,7 +1405,7 @@ class X4Validation_helper
 	 * After or equal rule
 	 * if the value is a date before another field date then catch an error
 	 */
-	private static function _afterequal(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _afterequal(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		list($value, $related) = self::handle_dates($field, $tok, $_post);
 		if (strtotime($value) < strtotime($related))
@@ -1420,7 +1422,7 @@ class X4Validation_helper
 	 * After index rule
 	 * if the value not have an index in reference array greater another value in another field then catch an error
 	 */
-	private static function _after_index(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _after_index(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
         $value = $_post[$field['name']];
         $related = $_post[$tok[1]];
@@ -1439,7 +1441,7 @@ class X4Validation_helper
 	 * Before rule
 	 * if the value is not a date before another field date then catch an error
 	 */
-	private static function _before(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _before(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		list($value, $related) = self::handle_dates($field, $tok, $_post);
 		if (strtotime($value) >= strtotime($related))
@@ -1456,7 +1458,7 @@ class X4Validation_helper
 	 * Before or equal rule
 	 * if the value is a date before another field date then catch an error
 	 */
-	private static function _beforeequal(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _beforeequal(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		list($value, $related) = self::handle_dates($field, $tok, $_post);
 		if (strtotime($value) > strtotime($related))
@@ -1473,7 +1475,7 @@ class X4Validation_helper
 	 * Periodical rule
 	 * if the value is not a periodical date then catch an error
 	 */
-	private static function _periodical(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _periodical(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
         $periods = (isset($field['periods']))
             ? $field['periods']
@@ -1489,7 +1491,7 @@ class X4Validation_helper
 	 * Fiscal IT rule
 	 * if the value is not a valid italian Fiscal ID then catch an error
 	 */
-	private static function _fiscal_it(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _fiscal_it(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
         $tmp = trim($_post[$field['name']]);
 		switch (strlen($tmp))
@@ -1519,7 +1521,7 @@ class X4Validation_helper
 	 * Iban rule
 	 * if the value is not a valid IBAN then catch an error
 	 */
-	private static function _iban(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _iban(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
         $val = str_replace(array(' '), '', $_post[$field['name']]);
 		if (!X4Checker_helper::verify_iban($val))
@@ -1533,7 +1535,7 @@ class X4Validation_helper
 	 * Ean rule
 	 * if the value is not a valid EAN then catch an error
 	 */
-	private static function _ean(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _ean(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (!X4Checker_helper::isEAN(trim($_post[$field['name']])))
 		{
@@ -1546,7 +1548,7 @@ class X4Validation_helper
 	 * Isdir rule
 	 * if the value is not a valid directory in the server then catch an error
 	 */
-	private static function _isdir(array &$field, array $tok, bool &$e, array $_post, array $_files)
+	private static function _isdir(array &$field, array $tok, bool &$e, array $_post, array $_files): void
 	{
 		if (!is_dir(trim($_post[$field['name']])))
 		{
@@ -1584,6 +1586,9 @@ class X4Validation_helper
 				case 'checkbox':
 					$res = !isset(self::$data[$name]);
 					break;
+                case 'mcheckbox':
+                    $res = null === self::$data[$name] || sizeof(self::$data[$name]) == 0;
+                    break;
                 default:
                     if (isset(self::$data[$name]))
                     {
@@ -1768,7 +1773,7 @@ class X4Validation_helper
 	 * Get the related value of a field
 	 * Used for requiredif fields
 	 */
-	public static function get_related_value(string $name, mixed $value)
+	public static function get_related_value(string $name, mixed $value): mixed
 	{
 		$i = self::get_field($name);
 		if ($i)
@@ -1777,7 +1782,11 @@ class X4Validation_helper
 			{
 				// we have to ge the related value
 				$options = self::get_options($i['options']);
-				if (isset($options[$value]))
+                if (is_array($value) && isset($options[$value[0]]))
+                {
+                    return _NOT_EMPTY;
+                }
+                elseif (isset($options[$value]))
 				{
 					return $options[$value];
 				}

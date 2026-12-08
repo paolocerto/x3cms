@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -27,7 +30,7 @@ class Context_model extends X4Model_core
 	/**
 	 * Get context by Context code
 	 */
-	public function get_by_code(int $id_area, string $lang, int $code) : stdClass
+	public function get_by_code(int $id_area, string $lang, int $code) : stdClass|false
 	{
 		return $this->db->query_row('SELECT *
 			FROM contexts
@@ -39,12 +42,12 @@ class Context_model extends X4Model_core
 	 */
 	public function get_contexts(int $id_area, string $lang) : array
 	{
-		return $this->db->query('SELECT c.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT c.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM contexts c
-				JOIN uprivs u ON u.id_area = c.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('categories').'
+				JOIN uprivs u ON u.id_area = c.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('categories').'
 				LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = c.id
 				WHERE c.id_area = '.$id_area.' AND c.lang = '.$this->db->escape($lang).'
-				GROUP BY c.id
+				GROUP BY c.id, p.id, u.level, p.level
 				ORDER BY c.id ASC');
 	}
 
@@ -101,12 +104,12 @@ class Context_model extends X4Model_core
 	 */
 	public function get_codes(int $id_area, string $lang) : array
 	{
-		return $this->db->query('SELECT c.code, c.name, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT c.code, c.name, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM contexts c
-				JOIN uprivs u ON u.id_area = c.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('categories').'
+				JOIN uprivs u ON u.id_area = c.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('categories').'
 				LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = c.id
 				WHERE c.id_area = '.$id_area.' AND c.lang = '.$this->db->escape($lang).'
-				GROUP BY c.id
+				GROUP BY c.id, p.id, u.level, p.level
 				ORDER BY c.name ASC');
 	}
 
@@ -115,12 +118,12 @@ class Context_model extends X4Model_core
 	 */
 	public function get_pages(int $id_area, string $lang) : array
 	{
-		return $this->db->query('SELECT p.id, LPAD(p.name, CHAR_LENGTH(p.name)+p.deep, \'-\') AS name, IF(pr.id IS NULL, u.level, pr.level) AS level
+		return $this->db->query('SELECT p.id, LPAD(p.name, CHAR_LENGTH(p.name)+p.deep, \'-\') AS name, CASE WHEN pr.id IS NULL THEN u.level ELSE pr.level END AS level
 				FROM pages p
-				JOIN uprivs u ON u.id_area = p.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('pages').'
+				JOIN uprivs u ON u.id_area = p.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('pages').'
 				LEFT JOIN privs pr ON pr.id_who = u.id_user AND pr.what = u.privtype AND pr.id_what = p.id
 				WHERE p.id_area = '.$id_area.' AND p.lang = '.$this->db->escape($lang).'
-				GROUP BY p.id
+				GROUP BY p.id, pr.id, u.level, pr.level
 				ORDER BY p.ordinal ASC');
 	}
 

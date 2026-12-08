@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -21,7 +24,7 @@ class X3form_builder_plugin extends X4Plugin_core implements X3plugin
 	public function __construct(X4Site_model $site)
 	{
 		parent::__construct($site);
-		$this->dict = new X4Dict_model(X4Route_core::$area, X4Route_core::$lang);
+		$this->dict = $this->getDict();
 	}
 
 	/**
@@ -30,7 +33,7 @@ class X3form_builder_plugin extends X4Plugin_core implements X3plugin
 	public function get_module(stdClass $page, array $args, string $param = '') : mixed
 	{
         $this->dict->get_wordarray(array('form', 'x3form_builder'));
-        $mod = new X3form_builder_model($this->site->data->db);
+        $mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
         // get fields
         $items = $mod->get_fields_by_form($page->id_area, $page->lang, $param);
 
@@ -40,7 +43,7 @@ class X3form_builder_plugin extends X4Plugin_core implements X3plugin
         }
 
         // build the form
-        list($fields, $file_array) = $this->build_data($mod, $items);
+        list($fields, $file_array) = $this->build_data($mod, $items, $page);
 
         $enctype = empty($file_array)
             ? ''
@@ -84,7 +87,7 @@ class X3form_builder_plugin extends X4Plugin_core implements X3plugin
     /**
 	 * build data for form
 	 */
-	private function build_data(X3form_builder_model $mod, array $items) : array
+	private function build_data(X3form_builder_model $mod, array $items, stdClass $page) : array
 	{
         $c = 0;
         $fields = $file_array = [];
@@ -123,7 +126,10 @@ class X3form_builder_plugin extends X4Plugin_core implements X3plugin
                 case 'hidden':
                     if (X4Utils_helper::slugify($i->value) == $i->value)
                     {
-                        eval('$value = (isset($page->'.$i->value.')) ? $page->'.$i->value.' : \''.$i->value.'\';');
+                        // Access page property dynamically — slug check ensures $i->value is safe
+                        $value = property_exists($page, $i->value)
+                            ? $page->{$i->value}
+                            : $i->value;
                     }
                     else
                     {
@@ -202,7 +208,7 @@ class X3form_builder_plugin extends X4Plugin_core implements X3plugin
         unset($_post[strrev($form->name)]);
         unset($_post['x4token']);
 
-        $mod = new X3form_builder_model($this->site->data->db);
+        $mod = $this->container->makeWithDb(X3form_builder_model::class, $this->site->data->db);
 
         // check mail
         $msg_spam = $mod->messagize($page->id_area, $form->name, $_post, $_files);
@@ -264,10 +270,10 @@ class X3form_builder_plugin extends X4Plugin_core implements X3plugin
         // we send email only if not spam
         X4Mailer_helper::mailto($from, true, $form->title, 0, $recipients, $attachments);
 
-        // delete file sfrom the server
+        // delete files from the server
         if (!empty($attachments) && $conf['delete'])
         {
-            $this->delete_files($id_area, $attachments);
+            $this->delete_files($form->id_area, $attachments);
         }
     }
 
@@ -305,7 +311,7 @@ class X3form_builder_plugin extends X4Plugin_core implements X3plugin
 
 		foreach ($files as $i)
 		{
-			$f = explode('/', $v);
+			$f = explode('/', $i);
 			$ff = array_pop($f);
 			unlink($path.$ff);
 		}
@@ -330,7 +336,7 @@ class X3form_builder_plugin extends X4Plugin_core implements X3plugin
 	/**
 	 * upload files
 	 */
-	private function upload_files($id_area, $fields) : array
+	private function upload_files(int $id_area, array $fields) : array
 	{
 		$files = $error = [];
 		foreach ($fields as $i)

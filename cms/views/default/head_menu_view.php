@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,7 +21,7 @@ header('X-UA-Compatible: IE=edge');
 
 $title = $css = $xkeys = '';
 $robots = 'index,follow';
-$this->site->data->keywords;
+$xkeys = $this->site->data->keywords;
 $description = stripslashes($this->site->data->description);
 if (isset($page))
 {
@@ -73,21 +75,28 @@ if (!empty($xkeys))
 
 if ($this->site->area->private == 0)
 {
-    echo '<link rel="sitemap" type="application/xml" title="Sitemap" href="/'.$this->site->area->lang.'/sitemap.xml">';
+    echo '<link rel="sitemap" type="application/xml" title="Sitemap" href="/'.$page->lang.'/sitemap.xml">';
 }
 ?>
     <link rel="canonical" href="<?php echo $this->site->data->domain ?>">
-    <link rel="shortcut icon" href="<?php echo THEME_URL ?>favicon.png" type="images/x-png">
+    <link rel="shortcut icon" href="<?php echo THEME_URL ?>favicon.png" type="images/png">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&display=swap" rel="stylesheet">
+    <!-- PWA -->
+    <link rel="manifest" href="<?php echo BASE_URL ?>manifest.webmanifest">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <!-- iOS -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="<?php echo htmlspecialchars($this->site->data->title, ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="apple-touch-icon" href="<?php echo THEME_URL ?>img/icon-192.png">
+    <link rel="apple-touch-startup-image" href="<?php echo THEME_URL ?>img/splash.png">
 
     <!-- css -->
 <?php
 
-echo (file_exists($_SERVER['DOCUMENT_ROOT'].'/themes/pix/css/tailwind_wt.css'))
-    ? '<link rel="stylesheet" href="'.ROOT.'themes/pix/css/tailwind_wt.css?v=1">'
+echo (file_exists($_SERVER['DOCUMENT_ROOT'].'/themes/default/css/tailwind_x3.css'))
+    ? '<link rel="stylesheet" href="'.ROOT.'themes/default/css/tailwind_x3.css?v=1">'
     : '<script src="https://cdn.tailwindcss.com"></script>';
 ?>
 
@@ -95,7 +104,7 @@ echo (file_exists($_SERVER['DOCUMENT_ROOT'].'/themes/pix/css/tailwind_wt.css'))
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" >
 
 <?php
-echo (!DEVEL && file_exists(PATH.'themes/'.$this->site->area->theme.'/css/'.$css.'.min.css'))
+echo (!DEVEL && file_exists($_SERVER['DOCUMENT_ROOT'].'/themes/'.$this->site->area->theme.'/css/'.$css.'.min.css'))
 	? '<link rel="stylesheet" href="'.THEME_URL.'css/'.$css.'.min.css?v=0">'
 	: '<link rel="stylesheet" href="'.THEME_URL.'css/'.$css.'.css?v=2">';
 
@@ -123,14 +132,17 @@ echo (!DEVEL && file_exists(PATH.'themes/'.$this->site->area->theme.'/css/'.$css
     </script>
 
 <?php
-echo (!DEVEL && file_exists(PATH.'themes/'.$this->site->area->theme.'/js/script.min.js'))
-	? '<script src="'.THEME_URL.'js/script.min.js?v=0"></script>'
-	: '<script src="'.THEME_URL.'js/script.js?v=1"></script>';
+echo (!DEVEL && file_exists($_SERVER['DOCUMENT_ROOT'].'/themes/'.$this->site->area->theme.'/js/script.min.js'))
+	? '<script src="'.THEME_URL.'js/script.min.js?v=3"></script>'
+	: '<script src="'.THEME_URL.'js/script.js?v=12"></script>';
 
 ?>
 
 </head>
-
+<?php
+$view = new X4View_core('default/analytics');
+echo $view->render(false);
+?>
 <body class="w-full h-screen" onload="targetBlank()" onresize="resizer()">
 
     <!-- modal -->
@@ -202,13 +214,13 @@ echo stripslashes(X4Theme_helper::module($this->site, $page, [], 'x3banners', 'b
                         <img class="flex-none" src="<?php echo THEME_URL ?>img/x3cms_extended_dark.png" width="140"  alt="<?php echo _HOME_PAGE ?>" />
                     </a>
 
-                    <div class="mobile flex flex-row-reverse justify-right gap-4 md:hidden pt-2 pr-2">
+                    <div id="header" class="mobile flex flex-row-reverse justify-right gap-4 md:hidden pt-2 pr-2">
 
                         <button
                             type="button"
                             class="animate-pulse"
                             x-show="cart_amount!=''"
-                            onclick="window.location.href='<?php echo BASE_URL ?>cart';"
+                            onclick="window.location.href='<?php echo BASE_URL ?>carrello';"
                         >
                             <i class="fa-solid fa-cart-shopping"></i>
                         </button>
@@ -231,7 +243,7 @@ echo $flags['mobile'];
                 <!-- screen -->
                 <div
                     :class="{'flex': open, 'hidden': !open}"
-                    class="screen flex-col flex-grow hidden md:flex md:justify-end md:flex-row items-center md:space-x-3 mt-2"
+                    class="screen flex-col flex-grow hidden md:flex md:justify-end md:flex-row items-center md:space-x-3 mt-4"
                 >
 
 <?php
@@ -256,8 +268,4 @@ echo $flags['screen'];
 
         </div>
     </div>
-
-<?php
-echo stripslashes(X4Theme_helper::module($this->site, $page, $args, 'x3shop', 'search'));
-?>
 </nav>

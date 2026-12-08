@@ -1,4 +1,8 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use DOMDocument;
+use Exception;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -173,20 +177,12 @@ class X4Text_helper
 		return preg_replace("/[\n\r]/","\n", $str);
 	}
 
-    /**
-	 * Create random string
-	 * /
-	public static function randomize(int $length =  6)
-	{
-		$codice_random = bin2hex(openssl_random_pseudo_bytes($length));
-		$xcode = uniqid().$codice_random;
-	}
-	*/
+
 
 	/**
 	 * Create a random string
 	 */
-	public static function random_string(int $len, string $what = 'chars')
+	public static function random_string(int $len, string $what = 'chars'): string
 	{
 		$chars = self::$$what;
 	    shuffle($chars);
@@ -287,7 +283,7 @@ class X4Text_helper
         DOMNodeList &$rows,
         string $size,
         string $fixed
-    )
+    ): void
     {
         foreach ($rows as $row)
         {
@@ -729,7 +725,7 @@ class X4Text_helper
 /**
  * combine headers with values
  */
-function _combine_array(array &$row, string $header)
+function _combine_array(array &$row, string $header): void
 {
     $row = array_combine($header, $row);
 }
@@ -737,7 +733,7 @@ function _combine_array(array &$row, string $header)
 /**
  * convert HTML entities for code
  */
-function _convert_pre_entities( $matches )
+function _convert_pre_entities(array $matches): string
 {
     return str_replace($matches[1], htmlentities(X4Text_helper::br2nl($matches[1])), $matches[0] );
 }

@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class Areas_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -57,7 +60,8 @@ class Areas_controller extends X3ui_controller
 		$view->content = new X4View_core('areas/areas');
 		$view->content->page = $page;
 
-		$mod = new Area_model();
+		$mod = $this->container->make(Area_model::class);
+		$mod->set_user($_SESSION['xuid']);
         // sites
         $sites = $mod->get_my_sites();
         $view->content->sites = $sites;
@@ -81,14 +85,24 @@ class Areas_controller extends X3ui_controller
 
 	/**
 	 * Change status
+	 * $what must be one of the allowed boolean columns to prevent arbitrary column writes.
 	 */
-	public function set(string $what, int $id, int  $value = 0) : void
+	public function set(string $what, int $id, int $value = 0) : void
 	{
+		$allowed = ['xon', 'xlock', 'xdefault', 'private'];
+		if (!in_array($what, $allowed, true))
+		{
+			$this->dict->get_words();
+			$this->response(AdminUtils_helper::set_msg(false));
+			return;
+		}
+
 		$msg = AdminUtils_helper::chk_priv_level($id, 'areas', $id, $what);
 		if (is_null($msg))
 		{
 			// do action
-			$mod = new Area_model();
+			$mod = $this->container->make(Area_model::class);
+			$mod->set_user($_SESSION['xuid']);
 			$result = $mod->update($id, array($what => $value));
 
 			// set message
@@ -118,7 +132,7 @@ class Areas_controller extends X3ui_controller
 		$this->dict->get_wordarray(array('form', 'areas', 'themes'));
 
 		// get area object
-		$mod = new Area_model();
+		$mod = $this->container->make(Area_model::class);
 		$item = ($id)
 			? $mod->get_area_data($id)
 			: new Area_obj();
@@ -175,8 +189,16 @@ class Areas_controller extends X3ui_controller
 		if (is_null($msg))
 		{
 			// handle _post
+			$name = X4Utils_helper::slugify($_post['name']);
+			if (empty($name))
+			{
+				$msg = AdminUtils_helper::set_msg(false, '', $this->dict->get_word('_AREA_ALREADY_EXISTS', 'msg'));
+				$this->response($msg);
+				return;
+			}
+
 			$post = array(
-				'name' => X4Utils_helper::slugify($_post['name']),
+				'name' => $name,
 				'title' => $_post['title'],
 				'description' => $_post['description'],
                 'id_site' => $_post['id_site'],
@@ -186,7 +208,7 @@ class Areas_controller extends X3ui_controller
                 'xdefault' => intval(isset($_post['xdefault']) && $_post['xdefault']),
 			);
 
-			$mod = new Area_model();
+			$mod = $this->container->make(Area_model::class);
 
 			// check if area name already exists
 			$check = (boolean) $mod->exists($post['name'], $id_area);
@@ -197,7 +219,7 @@ class Areas_controller extends X3ui_controller
 			else
 			{
 				// enable logs
-				if (LOGS && DEVEL)
+				if (LOGS && defined('DEVEL') && DEVEL)
 				{
 					$mod->set_log(true);
 				}
@@ -252,7 +274,7 @@ class Areas_controller extends X3ui_controller
 	 */
     private function permission_on_area(int $id_area) : void
     {
-        $perm = new Permission_model();
+        $perm = $this->container->make(Permission_model::class);
 
         // aprivs permissions
         $domain = X4Array_helper::obj2array($perm->get_aprivs($_SESSION['xuid']), '', 'id_area');
@@ -268,22 +290,22 @@ class Areas_controller extends X3ui_controller
     private function update_lang_and_theme_settings(int $id_area, array $_post) : void
     {
         // refresh languages related to area
-        $lang = new Language_model();
+        $lang = $this->container->make(Language_model::class);
         $lang->set_alang($id_area, $_post['languages'], $_post['lang']);
 
         if ($id_area && $_post['id_theme'] != $_post['old_id_theme'])
         {
-            $menu = new Menu_model();
+            $menu = $this->container->make(Menu_model::class);
             // reset tpl, css, id_menu, ordinal
             $menu->reset($id_area);
-            $languages = $lang->get_languages();
+            $languages = $lang->set_user($_SESSION['xuid'])->get_languages();
             // restore ordinal
             foreach ($languages as $i)
             {
                 $menu->ordinal($id_area, $i->code, 'home', 'A');
             }
             // reset section settings
-            $section = new Section_model();
+            $section = $this->container->make(Section_model::class);
             // reset section settings
             $section->reset($id_area);
         }
@@ -299,8 +321,8 @@ class Areas_controller extends X3ui_controller
 
         // get the current data,
         // areas data relating to SEO are stored in 'alang'
-        $mod = new Language_model();
-        $items = $mod->get_seo_data($id_area);
+        $mod = $this->container->make(Language_model::class);
+        $items = $mod->set_user($_SESSION['xuid'])->get_seo_data($id_area);
 
 		// build the form
 		$form_fields = new X4Form_core('area/area_seo');
@@ -346,10 +368,10 @@ class Areas_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level($id_area, 'areas', $id_area, 'edit');
 		if (is_null($msg))
 		{
-			// handle _POST
+			// handle _POST (cap at 64 languages to prevent infinite loops on crafted input)
 			$c = 0;
 			$post = [];
-			while (isset($_post['id_'.$c]))
+			while (isset($_post['id_'.$c]) && $c < 64)
 			{
 				$post[$_post['id_'.$c]] = array(
 					'title' => $_post['title_'.$c],
@@ -360,9 +382,9 @@ class Areas_controller extends X3ui_controller
 			}
 
 			// areas data relating to SEO are stored in 'alang'
-			$mod = new Language_model();
+			$mod = $this->container->make(Language_model::class);
 			// enable logs
-			if (LOGS && DEVEL)
+			if (LOGS && defined('DEVEL') && DEVEL)
             {
 				$mod->set_log(true);
             }
@@ -389,8 +411,15 @@ class Areas_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'areas'));
 
-		$area = new Area_model();
+		$area = $this->container->make(Area_model::class);
 		$item = $area->get_by_id($id, 'areas', 'id, name');
+
+		if (!$item)
+		{
+			$this->dict->get_words();
+			$this->response(AdminUtils_helper::set_msg(false));
+			return;
+		}
 
 		$fields = [];
 		$fields[] = array(
@@ -425,7 +454,7 @@ class Areas_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level($item->id, 'areas', $item->id, 'delete');
 		if (is_null($msg))
 		{
-			$area = new Area_model();
+			$area = $this->container->make(Area_model::class);
 			$result = $area->delete_area($item->id, $item->name);
 
 			$msg = AdminUtils_helper::set_msg($result);
@@ -455,10 +484,13 @@ class Areas_controller extends X3ui_controller
 
 		$view->content = new X4View_core('areas/map');
 
-		$mod = new Page_model($id_area, $lang);
+		$mod  = new Page_model($id_area, $lang);
+		$home = $mod->get_page('home');
 		$view->content->area = $mod->get_by_id($id_area, 'areas');
 		$view->content->lang = $lang;
-		$view->content->map = $this->site->get_map($mod->get_page('home'), false, false);
+		$view->content->map  = $home
+			? $this->site->get_map($home, false, false)
+			: [];
 
 		$view->render(true);
 	}
@@ -473,7 +505,7 @@ class Areas_controller extends X3ui_controller
 		// Comment the next row to enable the method
 		die('Operation disabled!');
 
-		$mod = new Area_model();
+		$mod = $this->container->make(Area_model::class);
 
 		// clean the new name
 		$new = X4Utils_helper::slugify(urldecode($new_name), true);
@@ -527,7 +559,7 @@ class Areas_controller extends X3ui_controller
 					echo '<p>The new name "'.$new.'" is too short (the minimum is 3 chars).</p>';
 				}
 
-				if (!$chk)
+				if ($chk)
 				{
 					echo '<p>An area with the same name "'.$new.'" already exists.</p>';
 				}

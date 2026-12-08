@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -38,7 +40,7 @@ class Widget_model extends X4Model_core
 			// build widgets items
 			foreach($widgets as $i)
 			{
-				$w = ucfirst($i->name).'_model';
+				$w = __NAMESPACE__.'\\'.ucfirst($i->name).'_model';
 				// load the model
 				$mod = new $w($db);
 
@@ -61,7 +63,7 @@ class Widget_model extends X4Model_core
 		return $this->db->query('SELECT x.*, a.title AS area
 			FROM widgets x
 			JOIN areas a ON a.id = x.id_area
-			WHERE x.id_user = '.intval($_SESSION['xuid']).$where.'
+			WHERE x.id_user = '.$this->uid.$where.'
 			ORDER BY x.xpos ASC');
 	}
 
@@ -70,7 +72,7 @@ class Widget_model extends X4Model_core
 	 */
 	public function get_available_widgets(int $id_user) : array
 	{
-        return $this->db->query('SELECT m.id, CONCAT(a.title, \' - \', m.title) AS what, IF(w.id = \'null\', 0, w.id) AS wid
+        return $this->db->query('SELECT m.id, CONCAT(a.title, \' - \', m.title) AS what, CASE WHEN w.id IS NULL THEN 0 ELSE w.id END AS wid
 			FROM modules m
 			JOIN areas a ON a.id = m.id_area
 			JOIN uprivs u ON u.id_area = a.id AND u.id_user = '.$id_user.' AND u.privtype = '.$this->db->escape('widgets').'
@@ -78,7 +80,7 @@ class Widget_model extends X4Model_core
 			LEFT JOIN widgets w ON w.id_user = '.$id_user.' AND m.id = w.id_module
 			WHERE widget = 1 AND
 				(u.level > 2 OR (p.id IS NOT NULL AND p.level > 2))
-			GROUP BY m.id
+			GROUP BY m.id, a.title, a.name, w.id
 			ORDER BY a.name ASC, w.name ASC');
 	}
 
@@ -130,7 +132,7 @@ class Widget_model extends X4Model_core
 		foreach ($ids as $i)
 		{
 			if (!empty($i) && $i != 'sort') {
-				$sql[] = 'UPDATE widgets SET xpos = '.intval($c).' WHERE id = '.intval($i).' AND id_user = '.$_SESSION['xuid'];
+				$sql[] = 'UPDATE widgets SET xpos = '.intval($c).' WHERE id = '.intval($i).' AND id_user = '.$this->uid;
 				$c++;
 			}
 		}
@@ -147,8 +149,8 @@ class Widget_model extends X4Model_core
 		$pos = $this->get_var($id, 'widgets', 'xpos');
 
 		$sql = [];
-		$sql[] = 'UPDATE widgets SET xpos = (xpos - 1) WHERE id_user = '.$_SESSION['xuid'].' AND xpos > '.$pos;
-		$sql[] = 'DELETE FROM widgets WHERE id_user = '.$_SESSION['xuid'].' AND id = '.$id;
+		$sql[] = 'UPDATE widgets SET xpos = (xpos - 1) WHERE id_user = '.$this->uid.' AND xpos > '.$pos;
+		$sql[] = 'DELETE FROM widgets WHERE id_user = '.$this->uid.' AND id = '.$id;
 		return $this->db->multi_exec($sql);
 	}
 }

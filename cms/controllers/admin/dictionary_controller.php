@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class Dictionary_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -48,14 +51,15 @@ class Dictionary_controller extends X3ui_controller
 
         // get area info
         $id_area = X4Route_core::get_id_area($area);
-		$area_mod = new Area_model();
-		list($id_area, $areas) = $area_mod->get_my_areas($this->site->data->id, $id_area);
+		$area_mod = $this->container->make(Area_model::class);
+		list($id_area, $areas) = $area_mod->set_user($_SESSION['xuid'])->get_my_areas($this->site->data->id, $id_area);
 
         // get query string from filter
         $qs = X4Route_core::get_query_string();
 
         // keys, sections of the dictionary
-        $mod = new Dictionary_model();
+        $mod = $this->container->make(Dictionary_model::class);
+        $mod->set_user($_SESSION['xuid']);
         $keys = $mod->get_keys($lang, $area);
 
         // handle filters
@@ -107,7 +111,7 @@ class Dictionary_controller extends X3ui_controller
         $view->content->lang = $lang;
         if (MULTILANGUAGE)
         {
-            $mod = new Language_model();
+            $mod = $this->container->make(Language_model::class);
             $view->content->languages = $mod->get_alanguages($id_area);
         }
         // to fix charset
@@ -144,7 +148,7 @@ class Dictionary_controller extends X3ui_controller
         $msg = AdminUtils_helper::chk_priv_level($id_area, 'dictionary', $id, $what);
 		if (is_null($msg))
 		{
-			$dict = new Dictionary_model();
+			$dict = $this->container->make(Dictionary_model::class);
 			$result = $dict->update($id, array($what => $value));
 
 			$this->dict->get_words();
@@ -171,7 +175,7 @@ class Dictionary_controller extends X3ui_controller
         $qs = X4Route_core::get_query_string();
         $qs['xwhat'] = $qs['xwhat'] ?? '';
 
-		$mod = new Dictionary_model();
+		$mod = $this->container->make(Dictionary_model::class);
         $item = ($id)
 			? $mod->get_by_id($id)
 			: new Word_obj($qs['xwhat'], $lang, $area);
@@ -234,7 +238,7 @@ class Dictionary_controller extends X3ui_controller
             }
 			$post['xval'] = $value;
 
-			$mod = new Dictionary_model();
+			$mod = $this->container->make(Dictionary_model::class);
 
             $check = $mod->exists($id, $post);
 			if ($check)
@@ -280,7 +284,7 @@ class Dictionary_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'dictionary'));
 
-		$mod = new Dictionary_model();
+		$mod = $this->container->make(Dictionary_model::class);
 		$item = $mod->get_by_id($id, 'dictionary', 'id, area, xkey');
 
 		$fields = [];
@@ -318,7 +322,7 @@ class Dictionary_controller extends X3ui_controller
 
 		if (is_null($msg))
 		{
-			$mod = new Dictionary_model();
+			$mod = $this->container->make(Dictionary_model::class);
 			$result = $mod->delete($item->id);
 
 			$msg = AdminUtils_helper::set_msg($result);
@@ -378,7 +382,7 @@ class Dictionary_controller extends X3ui_controller
 
 		if (is_null($msg))
 		{
-			$mod = new Dictionary_model();
+			$mod = $this->container->make(Dictionary_model::class);
 			$result = $mod->remove_duplicates();
 
 			$msg = AdminUtils_helper::set_msg($result);
@@ -401,7 +405,7 @@ class Dictionary_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'dictionary'));
 
-        $mod = new Dictionary_model();
+        $mod = $this->container->make(Dictionary_model::class);
 
         $form_fields = new X4Form_core('dictionary/section_import');
 		$form_fields->lang = $lang;
@@ -455,7 +459,7 @@ class Dictionary_controller extends X3ui_controller
 			);
 
 			// get words to import
-			$mod = new Dictionary_model();
+			$mod = $this->container->make(Dictionary_model::class);
 
 			if ($what == 'ALL')
 			{
@@ -523,7 +527,7 @@ class Dictionary_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'dictionary'));
 
-        $mod = new Dictionary_model();
+        $mod = $this->container->make(Dictionary_model::class);
 
         $form_fields = new X4Form_core('dictionary/selection_import');
 		$form_fields->lang = $lang;
@@ -569,7 +573,7 @@ class Dictionary_controller extends X3ui_controller
 
         $this->dict->get_wordarray(array('form', 'dictionary'));
 
-        $mod = new Dictionary_model();
+        $mod = $this->container->make(Dictionary_model::class);
         list($lang, $area, $what) = explode('-', $_POST['what']);
         $items = $mod->keys_search($lang, $area, $what, $_POST);
 
@@ -607,7 +611,7 @@ class Dictionary_controller extends X3ui_controller
 			);
 
 			// get words to import
-			$mod = new Dictionary_model();
+			$mod = $this->container->make(Dictionary_model::class);
 
             $c = $_post['counter'];
             for ($i = 0; $i < $c; $i++)

@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -26,7 +28,7 @@ $sql[] = 'DELETE FROM param WHERE xrif = \''.$mod_name.'\'';
 $sql[] = 'DELETE FROM widgets WHERE name = \''.$mod_name.'\'';
 
 // privtypes, gprivs, uprivs
-$$privtypes = array(
+$privtypes = array(
     '_x3forms_creation',
     '_x3form_fields_creation',
     '_x3form_blacklist_creation',

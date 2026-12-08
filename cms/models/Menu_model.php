@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -31,19 +33,22 @@ class Menu_model extends X4Model_core
 	 */
 	public function get_menus(int $id_area = 0, string $area = '', string $order = 'name') : array
 	{
+		// Allowlist ORDER BY column to prevent SQL injection
+		if (!in_array($order, ['id', 'name'])) $order = 'name';
+
 		// condition
 		$where = '';
 		if ($id_area) $where .= ' AND a.id = '.$id_area;
 		if (!empty($area)) $where .= ' AND a.name = '.$this->db->escape($area);
 
-		$sql = 'SELECT DISTINCT m.*, t.name AS theme, IF(p.id IS NULL, u.level, p.level) AS level
+		$sql = 'SELECT DISTINCT m.*, t.name AS theme, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM menus m
 				JOIN themes t ON t.id = m.id_theme
 				JOIN areas a ON a.id_theme = t.id
-				JOIN uprivs u ON u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('menus').'
+				JOIN uprivs u ON u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('menus').'
 				LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = m.id
 				WHERE m.id > 0 '.$where.'
-				GROUP BY m.id
+				GROUP BY m.id, t.name, p.id, u.level, p.level
 				ORDER BY m.'.$order.' ASC';
 		return $this->db->query($sql);
 	}
@@ -53,10 +58,10 @@ class Menu_model extends X4Model_core
 	 */
 	public function get_menus_by_theme(int $id_theme) : array
     {
-		$sql = 'SELECT DISTINCT m.*, t.name AS theme, IF(p.id IS NULL, u.level, p.level) AS level
+		$sql = 'SELECT DISTINCT m.*, t.name AS theme, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM menus m
 				JOIN themes t ON t.id = m.id_theme
-				JOIN uprivs u ON u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('menus').'
+				JOIN uprivs u ON u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('menus').'
 				LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = m.id
 				WHERE m.id > 0 AND t.id = '.$id_theme.'
 				ORDER BY m.name ASC';

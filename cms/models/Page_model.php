@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -116,7 +119,7 @@ class Page_model extends X4Model_core
 	/**
 	 * Get Page by ID
 	 */
-	public function get_page_by_id(int $id) : stdClass
+	public function get_page_by_id(int $id) : stdClass|false
 	{
 		return $this->db->query_row('SELECT p.*, a.name AS area
 			FROM pages p
@@ -127,7 +130,7 @@ class Page_model extends X4Model_core
 	/**
 	 * Get Parent URL by Page URL
 	 */
-	public function get_from(string $url) :stdClass
+	public function get_from(string $url): stdClass|false
 	{
 		return $this->db->query_row('SELECT p.xfrom, p.url, p.name, p.description, p.deep
 			FROM pages p
@@ -167,17 +170,18 @@ class Page_model extends X4Model_core
 			$from .= ' AND p.url <> '.$this->db->escape($diff);
 		}
 
-		return $this->db->query('SELECT p.*, CONCAT(IF(p.id_menu > 0, m.name, \'|\'), REPEAT(\'--\', p.deep), \'>&nbsp;\', p.title) AS deep_title, a.title AS area, IF(pr.id IS NULL, u.level, pr.level) AS level
+		return $this->db->query('SELECT p.*, CONCAT(CASE WHEN p.id_menu > 0 THEN m.name ELSE \'|\' END, REPEAT(\'--\', p.deep), \'>&nbsp;\', p.title) AS deep_title,
+                a.title AS area, CASE WHEN pr.id IS NULL THEN u.level ELSE pr.level END AS level
 			FROM pages p
 			JOIN areas a ON a.id = p.id_area
             LEFT JOIN menus m ON m.id = p.id_menu
-			JOIN uprivs u ON u.id_area = a.id AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('pages').'
+			JOIN uprivs u ON u.id_area = a.id AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('pages').'
 			LEFT JOIN privs pr ON pr.id_who = u.id_user AND pr.what = u.privtype AND pr.id_what = a.id
 			WHERE
 				p.id_area = '.$this->id_area.' AND
 				p.lang = '.$this->db->escape($this->lang).'
 				'.$from.'
-			GROUP BY p.id
+			GROUP BY p.id, m.name, a.title, pr.id, u.level, pr.level
 			ORDER BY p.ordinal ASC, p.url ASC');
 	}
 
@@ -289,8 +293,8 @@ class Page_model extends X4Model_core
             // move between siblings
             // shift xpos for sibling after
             $set = ($post['xpos'] < $page->xpos)
-                ? 'IF((xpos >= '.$post['xpos'].' AND xpos < '.$page->xpos.'), xpos + 1, xpos)'
-                : 'IF((xpos > '.$page->xpos.' AND xpos < '.$post['xpos'].'), xpos - 1, xpos)';
+                ? 'CASE WHEN (xpos >= '.$post['xpos'].' AND xpos < '.$page->xpos.') THEN xpos + 1 ELSE xpos END'
+                : 'CASE WHEN (xpos > '.$page->xpos.' AND xpos < '.$post['xpos'].') THEN xpos - 1 ELSE xpos END';
 
             $sql[] = 'UPDATE pages
             SET updated = NOW(), xpos = '.$set.'
@@ -333,13 +337,13 @@ class Page_model extends X4Model_core
 			$data = array(
 				'id_area' => $this->id_area,
 				'lang' => $this->lang,
-				'bid' => md5(time().'-'.$_SESSION['xuid']),
+				'bid' => md5(time().'-'.$this->uid),
 				'id_page' => $res[0],
 				'name' => $post['name'],
 				'code_context' => 1,
 				'content' => '<h1>'.$post['name'].'</h1>',
 				'date_in' => time(),
-				'id_editor' => $_SESSION['xuid'],
+				'id_editor' => $this->uid,
 				'xon' => 1
 			);
 
@@ -348,7 +352,7 @@ class Page_model extends X4Model_core
 
             if ($res_article[1])
             {
-                AdminUtils_helper::set_priv($_SESSION['xuid'], $res_article[0], 'articles', $this->id_area);
+                AdminUtils_helper::set_priv($this->uid, $res_article[0], 'articles', $this->id_area);
             }
             // create sections
             $mod = new Section_model();
@@ -388,8 +392,8 @@ class Page_model extends X4Model_core
 			// build query for related article
 			if ($res[1])
 			{
-				$sql[] = "INSERT INTO `articles` (`updated`, `bid`, `id_area`, `lang`, `code_context`, `name`, `id_page`, `id_editor`, `date_in`, `date_out`, `content`, `module`, `param`, `xlock`, `xon`) VALUES
-					(NOW(), '".md5(time().'-'.$_SESSION['xuid'].$res[0])."', $id_area, '$lang', 1, '".$i[0]."', ".$res[0].", ".$_SESSION['xuid'].", UNIX_TIMESTAMP(), 0, '', '', '', 0, 1)";
+				$sql[] = "INSERT INTO articles (updated, bid, id_area, lang, code_context, name, id_page, id_editor, date_in, date_out, content, module, param, xlock, xon) VALUES
+					(NOW(), '".md5(time().'-'.$this->uid.$res[0])."', $id_area, '$lang', 1, '".$i[0]."', ".$res[0].", ".$this->uid.", ".time().", 0, '', '', '', 0, 1)";
 			}
 		}
 
@@ -461,15 +465,15 @@ class Page_model extends X4Model_core
 		if ($rows)
 		{
 			// get many rows (advanced editing)
-			return $this->db->query('SELECT a.*, IF(p.id IS NULL, u.level, p.level) AS level
+			return $this->db->query('SELECT a.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM articles a
 				JOIN uprivs u ON u.id_area = a.id_area
 				LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = a.id
 				WHERE
                     a.id_page = '.$id.' AND
-                    u.id_user = '.intval($_SESSION['xuid']).' AND
+                    u.id_user = '.$this->uid.' AND
                     u.privtype = '.$this->db->escape('articles').'
-				GROUP BY a.id
+				GROUP BY a.id, p.id, u.level, p.level
 				ORDER BY a.id DESC');
 		}
 		else
@@ -489,7 +493,7 @@ class Page_model extends X4Model_core
 
         if ($area->private == 0)
         {
-            $domain = $this->get_var('domain', 'sites', 'id = '.$area->id_site);
+            $domain = $this->get_var($area->id_site, 'sites', 'domain');
 
             // get pages
             $pages = $this->db->query('SELECT p.url, p.lang, a.updated
@@ -546,7 +550,9 @@ class Page_model extends X4Model_core
             }
             $body .= '</urlset>';
 
-            $domain_prefix = X4Utils_helper::slugify(str_replace(['http://', 'https://', '.', ':'], '', $domain));
+            list($domain_prefix, $port) = explode(':', str_replace(['http://', 'https://', '.'], '', $domain));
+
+            $domain_prefix = X4Utils_helper::slugify($domain_prefix);
 
             return X4Files_helper::write_file(PATH.'public/files/'.$domain_prefix.'_'.$lang.'_sitemap.xml', $head.$body);
         }
@@ -569,7 +575,7 @@ class Page_model extends X4Model_core
 	/**
 	 * Get theme by area
 	 */
-	public function get_theme(int $id_area) : stdClass
+	public function get_theme(int $id_area) : stdClass|false
 	{
 		return $this->db->query_row('SELECT t.name
 			FROM themes t
@@ -580,7 +586,7 @@ class Page_model extends X4Model_core
 	/**
 	 * Check for redirects
 	 */
-	public function check_redirect(string $url) : stdClass
+	public function check_redirect(string $url) : stdClass|false
 	{
 	    return $this->db->query_row('SELECT p.redirect_code, p.url
 			FROM pages p
@@ -647,7 +653,7 @@ class Page_model extends X4Model_core
 
                         if ($art)
                         {
-                            $bid = md5($art->id.time().'-'.$_SESSION['xuid']);
+                            $bid = md5($art->id.time().'-'.$this->uid);
 
                             // insert the article
                             $post = (array) $art;
@@ -657,7 +663,7 @@ class Page_model extends X4Model_core
                             $post['bid'] = $bid;
                             $post['lang'] = $new_lang;
                             $post['id_page'] = $id_page;
-                            $post['id_editor'] = $_SESSION['xuid'];
+                            $post['id_editor'] = $this->uid;
 
                             $res = $this->insert($post, 'articles');
 

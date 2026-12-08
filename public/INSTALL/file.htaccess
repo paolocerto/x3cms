@@ -1,8 +1,10 @@
 Header unset ETag
 FileETag None
+ExpiresActive On
+
 <FilesMatch "\.(ico|js|css|swf|gif|jpeg|png|mp4|ogv|flv|webm|ttf|eot|woff|woff2|svg)$">
 Header unset Last-Modified
-Header set Expires "Fri, 8 Dec 2028 00:00:00 GMT"
+ExpiresDefault "access plus 1 year"
 Header set Cache-Control "public, no-transform"
 SetOutputFilter DEFLATE
 </FilesMatch>

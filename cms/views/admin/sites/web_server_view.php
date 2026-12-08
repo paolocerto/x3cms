@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -13,7 +15,7 @@
 if (isset($_SERVER['SERVER_SIGNATURE']) && stristr($_SERVER['SERVER_SIGNATURE'], 'Apache'))
 {
     $modules = apache_get_modules();
-    echo '<table>
+    echo '<table class="w-full">
 <thead>
     <tr>
         <th>'._INFO_APACHE.'</th>
@@ -35,7 +37,7 @@ echo '</tbody>
 }
 elseif (isset($_SERVER['SERVER_SOFTWARE']) && strstr($_SERVER['SERVER_SOFTWARE'], 'nginx'))
 {
-    echo '<table>
+    echo '<table class="w-full">
 <thead>
     <tr>
         <th>'._INFO_NGINX.'</th>

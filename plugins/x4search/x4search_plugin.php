@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -22,7 +25,7 @@ class X4search_plugin extends X4Plugin_core implements X3plugin
 	public function __construct(X4Site_model $site)
 	{
 		parent::__construct($site);
-		$this->dict = new X4Dict_model(X4Route_core::$area, X4Route_core::$lang);
+		$this->dict = $this->getDict();
 	}
 
 	/**

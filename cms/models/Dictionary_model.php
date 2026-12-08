@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -48,16 +50,16 @@ class Dictionary_model extends X4Model_core
 	 */
 	public function get_words(string $lang, string $area_name, string $what) : array
 	{
-		return $this->db->query('SELECT d.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT d.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM dictionary d
 			JOIN areas a ON a.name = d.area
-			JOIN uprivs u ON u.id_area = a.id AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('dictionary').'
+			JOIN uprivs u ON u.id_area = a.id AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('dictionary').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = d.id
 			WHERE
 				d.lang = '.$this->db->escape($lang).' AND
 				d.area = '.$this->db->escape($area_name).' AND
 				d.what = '.$this->db->escape($what).'
-			GROUP BY d.xkey
+			GROUP BY d.xkey, d.id, p.id, u.level
 			ORDER BY d.xkey ASC');
 	}
 
@@ -66,7 +68,7 @@ class Dictionary_model extends X4Model_core
 	 */
 	public function get_words_to_import(string $lang, string $area, string $what, string $new_lang, string $new_area) : array
 	{
-		return $this->db->query('SELECT DISTINCT d.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT DISTINCT d.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM dictionary d
 			LEFT JOIN dictionary d2 ON (
 				d2.what = d.what AND
@@ -75,7 +77,7 @@ class Dictionary_model extends X4Model_core
 				d2.area = '.$this->db->escape($new_area).'
 			)
 			JOIN areas a ON a.name = d.area
-			JOIN uprivs u ON u.id_area = a.id AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('dictionary').'
+			JOIN uprivs u ON u.id_area = a.id AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('dictionary').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = d.id
 			WHERE
 				d.lang = '.$this->db->escape($lang).' AND
@@ -189,10 +191,10 @@ class Dictionary_model extends X4Model_core
 	 */
 	public function search_words(string $area, string $str) : array
 	{
-		return $this->db->query('SELECT d.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT d.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM dictionary d
 			JOIN areas a ON a.name = d.area
-			JOIN uprivs u ON u.id_area = a.id AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('dictionary').'
+			JOIN uprivs u ON u.id_area = a.id AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('dictionary').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = d.id
 			WHERE
 				d.area = '.$this->db->escape($area).' AND

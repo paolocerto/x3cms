@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +21,9 @@ class Sites_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -92,7 +94,7 @@ class Sites_controller extends X3ui_controller
 
         $view->content = new X4View_core('sites/sites');
 
-        $mod = new Site_model();
+        $mod = $this->container->make(Site_model::class);
         $view->content->items = $mod->get_items($_SESSION['xuid']);
         $view->content->page = $page;
 
@@ -107,7 +109,7 @@ class Sites_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'sites', $this->site->data->id, 'xlock');
 		if (is_null($msg))
 		{
-			$plugin = new X4Plugin_model();
+			$plugin = $this->container->make(X4Plugin_model::class);
 			$result = $plugin->update_param_by_name(1, 'site', $what, $value);
 
 			$this->dict->get_words();
@@ -157,7 +159,7 @@ class Sites_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('sites', 'form'));
 
-		$mod = new Site_model();
+		$mod = $this->container->make(Site_model::class);
 
 		$params = $mod->get_params($id);
         // not initialized?
@@ -206,7 +208,7 @@ class Sites_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'sites', $_post['id'], 'edit');
 		if (is_null($msg))
 		{
-            $mod = new Site_model();
+            $mod = $this->container->make(Site_model::class);
 
 			// get parameters before update
 			$params = $mod->get_params($_post['id']);
@@ -236,7 +238,7 @@ class Sites_controller extends X3ui_controller
                 }
 			}
 
-			$plugin = new X4Plugin_model();
+			$plugin = $this->container->make(X4Plugin_model::class);
 			$result = $plugin->update_param($sql);
 			APC && apcu_delete(SITE.'param'.$_post['id']);
 
@@ -260,7 +262,7 @@ class Sites_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'sites'));
 
-        $mod = new Site_model();
+        $mod = $this->container->make(Site_model::class);
 
 		$site = ($id)
 		    ? $mod->get_by_id($id)

@@ -3,9 +3,9 @@
 --
 
 CREATE TABLE IF NOT EXISTS `alang` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_area` int(11) NOT NULL,
+  `id_area` int NOT NULL,
   `language` varchar(50) NOT NULL,
   `code` char(2) NOT NULL,
   `title` varchar(255) NOT NULL,
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS `alang` (
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `alang`
@@ -39,14 +39,14 @@ INSERT INTO `alang` (`updated`, `id_area`, `language`, `code`, `title`, `descrip
 --
 
 CREATE TABLE IF NOT EXISTS `aprivs` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_user` int(11) NOT NULL,
-  `id_area` int(11) NOT NULL,
+  `id_user` int NOT NULL,
+  `id_area` int NOT NULL,
   `area` varchar(128) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `aprivs`
@@ -65,20 +65,20 @@ INSERT INTO `aprivs` (`updated`, `id_user`, `id_area`, `area`, `xon`) VALUES
 --
 
 CREATE TABLE IF NOT EXISTS `areas` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
   `name` varchar(128) NOT NULL,
   `title` varchar(128) NOT NULL,
   `description` varchar(255) NOT NULL,
   `folder` varchar(128) NOT NULL,
-  `id_site` int(11) NOT NULL,
-  `id_theme` int(11) NOT NULL,
+  `id_site` int NOT NULL,
+  `id_theme` int NOT NULL,
   `xdefault` tinyint(1) NOT NULL,
   `private` tinyint(1) NOT NULL,
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `areas`
@@ -97,17 +97,17 @@ INSERT INTO `areas` (`id`, `updated`, `name`, `title`, `description`, `folder`, 
 --
 
 CREATE TABLE IF NOT EXISTS `articles` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
   `bid` char(32) NOT NULL,
-  `id_area` int(11) NOT NULL,
+  `id_area` int NOT NULL,
   `lang` char(2) NOT NULL,
   `code_context` smallint(6) NOT NULL,
   `name` varchar(255) NOT NULL,
-  `id_page` int(11) NOT NULL,
-  `id_editor` int(11) NOT NULL,
-  `date_in` int(11) NOT NULL,
-  `date_out` int(11) NOT NULL,
+  `id_page` int NOT NULL,
+  `id_editor` int NOT NULL,
+  `date_in` int NOT NULL,
+  `date_out` int NOT NULL,
   `xkeys` text NOT NULL,
   `category` varchar(255) NOT NULL,
   `tags` text NOT NULL,
@@ -121,7 +121,7 @@ CREATE TABLE IF NOT EXISTS `articles` (
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -172,7 +172,7 @@ INSERT INTO `articles` (`updated`, `bid`, `id_area`, `lang`, `code_context`, `na
 CREATE TABLE IF NOT EXISTS `bookmarks` (
   `id` int(10) NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_area` int(11) NOT NULL,
+  `id_area` int NOT NULL,
   `lang` char(2) NOT NULL,
   `id_user` varchar(128) NOT NULL,
   `name` varchar(128) NOT NULL,
@@ -180,7 +180,7 @@ CREATE TABLE IF NOT EXISTS `bookmarks` (
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- --------------------------------------------------------
@@ -192,7 +192,7 @@ CREATE TABLE IF NOT EXISTS `bookmarks` (
 CREATE TABLE IF NOT EXISTS `categories` (
   `id` int(10) NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_area` int(11) NOT NULL,
+  `id_area` int NOT NULL,
   `lang` char(2) NOT NULL,
   `tag` varchar(128) NOT NULL,
   `name` varchar(128) NOT NULL,
@@ -201,7 +201,7 @@ CREATE TABLE IF NOT EXISTS `categories` (
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- --------------------------------------------------------
@@ -213,7 +213,7 @@ CREATE TABLE IF NOT EXISTS `categories` (
 CREATE TABLE IF NOT EXISTS `contexts` (
   `id` int(10) NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_area` int(11) NOT NULL,
+  `id_area` int NOT NULL,
   `lang` char(2) NOT NULL,
   `xkey` varchar(32) NOT NULL,
   `name` varchar(32) NOT NULL,
@@ -221,7 +221,7 @@ CREATE TABLE IF NOT EXISTS `contexts` (
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `contexts`
@@ -255,7 +255,7 @@ INSERT INTO `contexts` (`updated`, `id_area`, `lang`, `xkey`, `code`, `name`, `x
 --
 
 CREATE TABLE IF NOT EXISTS `dictionary` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
   `lang` char(2) NOT NULL,
   `area` varchar(16) NOT NULL,
@@ -266,7 +266,7 @@ CREATE TABLE IF NOT EXISTS `dictionary` (
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`),
   KEY `ind` (`area`,`lang`,`xkey`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `dictionary`
@@ -536,6 +536,7 @@ INSERT INTO `dictionary` (`updated`, `lang`, `area`, `what`, `xkey`, `xval`, `xl
 (NOW(), 'it', 'admin', 'form', '_SEND', 'Invia', 0, 1),
 (NOW(), 'it', 'admin', 'form', '_NO', 'No', 0, 1),
 (NOW(), 'it', 'admin', 'form', '_YES', 'Si', 0, 1),
+(NOW(), 'it', 'admin', 'form', '_NOT_EMPTY', 'non vuoto', 0, 1),
 (NOW(), 'it', 'admin', 'form', '_ASSIGN_PERMISSIONS', 'Assegna i permessi', 0, 1),
 (NOW(), 'it', 'admin', 'form', '_NONEP', 'Niente', 0, 1),
 (NOW(), 'it', 'admin', 'form', '_READP', 'Lettura', 0, 1),
@@ -588,7 +589,7 @@ INSERT INTO `dictionary` (`updated`, `lang`, `area`, `what`, `xkey`, `xval`, `xl
 (NOW(), 'it', 'admin', 'info', '_INFO_VALUE', 'Valore', 0, 1),
 (NOW(), 'it', 'admin', 'info', '_INFO_APACHE', 'Moduli Apache caricati', 0, 1),
 (NOW(), 'it', 'admin', 'info', '_INFO_NGINX', 'Web server Nginx', 0, 1),
-(NOW(), 'it', 'admin', 'info', '_INFO_MYSQL', 'MySQL', 0, 1),
+(NOW(), 'it', 'admin', 'info', '_INFO_DATABASE', 'Database', 0, 1),
 (NOW(), 'it', 'admin', 'info', '_INFO_PHP', 'Estensioni PHP caricate', 0, 1),
 
 
@@ -1267,6 +1268,7 @@ INSERT INTO `dictionary` (`updated`, `lang`, `area`, `what`, `xkey`, `xval`, `xl
 (NOW(), 'en', 'admin', 'form', '_SEND', 'Send', 0, 1),
 (NOW(), 'en', 'admin', 'form', '_NO', 'No', 0, 1),
 (NOW(), 'en', 'admin', 'form', '_YES', 'Yes', 0, 1),
+(NOW(), 'en', 'admin', 'form', '_NOT_EMPTY', 'not empty', 0, 1),
 (NOW(), 'en', 'admin', 'form', '_ASSIGN_PERMISSIONS', 'Set permissions', 0, 1),
 (NOW(), 'en', 'admin', 'form', '_NONEP', 'None', 0, 1),
 (NOW(), 'en', 'admin', 'form', '_READP', 'Reader', 0, 1),
@@ -1319,7 +1321,7 @@ INSERT INTO `dictionary` (`updated`, `lang`, `area`, `what`, `xkey`, `xval`, `xl
 (NOW(), 'en', 'admin', 'info', '_INFO_VALUE', 'Value', 0, 1),
 (NOW(), 'en', 'admin', 'info', '_INFO_APACHE', 'Loaded Apache modules', 0, 1),
 (NOW(), 'en', 'admin', 'info', '_INFO_NGINX', 'Web server Nginx', 0, 1),
-(NOW(), 'en', 'admin', 'info', '_INFO_MYSQL', 'MySQL', 0, 1),
+(NOW(), 'en', 'admin', 'info', '_INFO_DATABASE', 'Database', 0, 1),
 (NOW(), 'en', 'admin', 'info', '_INFO_PHP', 'Loaded PHP exstension', 0, 1),
 
 
@@ -1868,6 +1870,7 @@ INSERT INTO `dictionary` (`updated`, `lang`, `area`, `what`, `xkey`, `xval`, `xl
 (NOW(), 'it', 'public', 'form', '_SEARCH', 'Cerca', 0, 1),
 (NOW(), 'it', 'public', 'form', '_NO', 'No', 0, 1),
 (NOW(), 'it', 'public', 'form', '_YES', 'Si', 0, 1),
+(NOW(), 'it', 'public', 'form', '_NOT_EMPTY', 'non vuoto', 0, 1),
 
 (NOW(), 'it', 'public', 'calendar', '_JANUARY', 'Gennaio', 0, 1),
 (NOW(), 'it', 'public', 'calendar', '_FEBRUARY', 'Febbraio', 0, 1),
@@ -2060,6 +2063,7 @@ INSERT INTO `dictionary` (`updated`, `lang`, `area`, `what`, `xkey`, `xval`, `xl
 (NOW(), 'en', 'public', 'form', '_SEARCH', 'Cerca', 0, 1),
 (NOW(), 'en', 'public', 'form', '_NO', 'No', 0, 1),
 (NOW(), 'en', 'public', 'form', '_YES', 'Yes', 0, 1),
+(NOW(), 'en', 'public', 'form', '_NOT_EMPTY', 'not empty', 0, 1),
 
 (NOW(), 'en', 'public', 'calendar', '_JANUARY', 'January', 0, 1),
 (NOW(), 'en', 'public', 'calendar', '_FEBRUARY', 'February', 0, 1),
@@ -2237,6 +2241,7 @@ INSERT INTO `dictionary` (`updated`, `lang`, `area`, `what`, `xkey`, `xval`, `xl
 (NOW(), 'it', 'private', 'form', '_SEARCH', 'Cerca', 0, 1),
 (NOW(), 'it', 'private', 'form', '_NO', 'No', 0, 1),
 (NOW(), 'it', 'private', 'form', '_YES', 'Si', 0, 1),
+(NOW(), 'it', 'private', 'form', '_NOT_EMPTY', 'non vuoto', 0, 1),
 (NOW(), 'it', 'private', 'form', '_ASSIGN_PERMISSIONS', 'Assegna i permessi', 0, 1),
 (NOW(), 'it', 'private', 'form', '_NONEP', 'Niente', 0, 1),
 (NOW(), 'it', 'private', 'form', '_READP', 'Lettura', 0, 1),
@@ -2382,6 +2387,7 @@ INSERT INTO `dictionary` (`updated`, `lang`, `area`, `what`, `xkey`, `xval`, `xl
 (NOW(), 'en', 'private', 'form', '_SEARCH', 'Cerca', 0, 1),
 (NOW(), 'en', 'private', 'form', '_NO', 'No', 0, 1),
 (NOW(), 'en', 'private', 'form', '_YES', 'Yes', 0, 1),
+(NOW(), 'en', 'private', 'form', '_NOT_EMPTY', 'not empty', 0, 1),
 (NOW(), 'en', 'private', 'form', '_ASSIGN_PERMISSIONS', 'Set permissions', 0, 1),
 (NOW(), 'en', 'private', 'form', '_NONE', 'None', 0, 1),
 (NOW(), 'en', 'private', 'form', '_READER', 'Reader', 0, 1),
@@ -2420,9 +2426,9 @@ INSERT INTO `dictionary` (`updated`, `lang`, `area`, `what`, `xkey`, `xval`, `xl
 --
 
 CREATE TABLE IF NOT EXISTS `files` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_area` int(11) NOT NULL,
+  `id_area` int NOT NULL,
   `xtype` tinyint(1) NOT NULL,
   `category` varchar(128) NOT NULL,
   `subcategory` varchar(128) NOT NULL,
@@ -2431,7 +2437,7 @@ CREATE TABLE IF NOT EXISTS `files` (
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ;
 
 
 -- --------------------------------------------------------
@@ -2441,14 +2447,14 @@ CREATE TABLE IF NOT EXISTS `files` (
 --
 
 CREATE TABLE IF NOT EXISTS `gprivs` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_group` int(11) NOT NULL,
+  `id_group` int NOT NULL,
   `what` varchar(64) NOT NULL,
   `level` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `gprivs`
@@ -2502,15 +2508,15 @@ INSERT INTO `gprivs` (`updated`, `id_group`, `what`, `level`, `xon`) VALUES
 --
 
 CREATE TABLE IF NOT EXISTS `xgroups` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
   `name` varchar(128) NOT NULL,
-  `id_area` int(11) NOT NULL,
+  `id_area` int NOT NULL,
   `description` varchar(255) NOT NULL,
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `groups`
@@ -2527,7 +2533,7 @@ INSERT INTO `xgroups` (`id`, `updated`, `name`, `id_area`, `description`, `xlock
 --
 
 CREATE TABLE IF NOT EXISTS `languages` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
   `language` varchar(32) NOT NULL,
   `code` char(2) NOT NULL,
@@ -2535,7 +2541,7 @@ CREATE TABLE IF NOT EXISTS `languages` (
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `languages`
@@ -2552,12 +2558,12 @@ INSERT INTO `languages` (`updated`, `language`, `code`, `rtl`, `xlock`, `xon`) V
 --
 
 CREATE TABLE IF NOT EXISTS `levels` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `name` varchar(255) NOT NULL,
   `description` varchar(255) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `levels`
@@ -2577,17 +2583,17 @@ INSERT INTO `levels` (`id`, `name`, `description`, `xon`) VALUES
 --
 
 CREATE TABLE IF NOT EXISTS `debug` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `who` int(11) NOT NULL,
+  `who` int NOT NULL,
   `action` varchar(255) NOT NULL,
   `what` varchar(64) NOT NULL,
-  `id_what`	int(11) NOT NULL,
+  `id_what`	int NOT NULL,
   `memo` text NOT NULL,
   `extra` varchar(255) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 --
@@ -2595,17 +2601,17 @@ CREATE TABLE IF NOT EXISTS `debug` (
 --
 
 CREATE TABLE IF NOT EXISTS `logs` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `who` int(11) NOT NULL,
+  `who` int NOT NULL,
   `action` varchar(255) NOT NULL,
   `what` varchar(64) NOT NULL,
-  `id_what`	int(11) NOT NULL,
+  `id_what`	int NOT NULL,
   `memo` text NOT NULL,
   `extra` varchar(255) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -2614,15 +2620,15 @@ CREATE TABLE IF NOT EXISTS `logs` (
 --
 
 CREATE TABLE IF NOT EXISTS `matches` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
   `xfrom` varchar(255) NOT NULL,
-  `id_from` int(11) NOT NULL,
+  `id_from` int NOT NULL,
   `xto` varchar(255) NOT NULL,
-  `id_to` int(11) NOT NULL,
+  `id_to` int NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -2631,18 +2637,18 @@ CREATE TABLE IF NOT EXISTS `matches` (
 --
 
 CREATE TABLE IF NOT EXISTS `memos` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
   `lang` char(2) NOT NULL,
   `url` varchar(255) NOT NULL,
-  `xuid` int(11) NOT NULL,
+  `xuid` int NOT NULL,
   `title` varchar(255) NOT NULL,
   `description` text NOT NULL,
   `personal` tinyint(1) NOT NULL,
-  `likes` int(11) NOT NULL,
+  `likes` int NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -2651,16 +2657,16 @@ CREATE TABLE IF NOT EXISTS `memos` (
 --
 
 CREATE TABLE IF NOT EXISTS `menus` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_theme` int(11) NOT NULL,
+  `id_theme` int NOT NULL,
   `name` varchar(128) NOT NULL,
   `description` varchar(255) NOT NULL,
   `mode` tinyint(1) NOT NULL,
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `menus`
@@ -2679,9 +2685,9 @@ INSERT INTO `menus` (`updated`, `id_theme`, `name`, `description`, `mode`, `xloc
 --
 
 CREATE TABLE IF NOT EXISTS `modules` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_area` int(11) NOT NULL,
+  `id_area` int NOT NULL,
   `name` varchar(128) NOT NULL,
   `title` varchar(255) NOT NULL,
   `configurable` tinyint(1) NOT NULL,
@@ -2695,7 +2701,7 @@ CREATE TABLE IF NOT EXISTS `modules` (
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -2704,10 +2710,10 @@ CREATE TABLE IF NOT EXISTS `modules` (
 --
 
 CREATE TABLE IF NOT EXISTS `pages` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
   `lang` char(2) NOT NULL,
-  `id_area` int(11) NOT NULL,
+  `id_area` int NOT NULL,
   `tpl` varchar(50) NOT NULL,
   `css` varchar(50) NOT NULL,
   `xfrom` varchar(64) NOT NULL,
@@ -2722,7 +2728,7 @@ CREATE TABLE IF NOT EXISTS `pages` (
   `robot` varchar(128) NOT NULL DEFAULT '',
   `redirect_code` smallint(4) NOT NULL  DEFAULT '0',
   `redirect` varchar(255) NOT NULL DEFAULT '',
-  `id_menu` int(11) NOT NULL DEFAULT '0',
+  `id_menu` int NOT NULL DEFAULT '0',
   `xpos` smallint(2) NOT NULL DEFAULT '0',
   `deep` smallint(2) NOT NULL DEFAULT '0',
   `ordinal` varchar(255) NOT NULL DEFAULT '',
@@ -2734,7 +2740,7 @@ CREATE TABLE IF NOT EXISTS `pages` (
   PRIMARY KEY  (`id`),
   KEY `arealang` (`id_area`,`lang`,`xfrom`),
   KEY `fromdeep` (`xfrom`,`deep`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `pages`
@@ -2874,9 +2880,9 @@ INSERT INTO `pages` (`updated`, `lang`, `id_area`, `tpl`, `css`, `xfrom`, `xid`,
 --
 
 CREATE TABLE IF NOT EXISTS `param` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_area` int(11) NOT NULL,
+  `id_area` int NOT NULL,
   `xrif` varchar(128) NOT NULL,
   `name` varchar(128) NOT NULL,
   `description` varchar(255) NOT NULL,
@@ -2886,14 +2892,14 @@ CREATE TABLE IF NOT EXISTS `param` (
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `param`
 --
 
 INSERT INTO `param` (`updated`, `id_area`, `xrif`, `name`, `description`, `xtype`, `xvalue`, `required`, `xlock`, `xon`) VALUES
-(NOW(), 1, 'site', 'notices', 'Enable/disable notices', '0|1', '1', 1, 0, 1),
+(NOW(), 1, 'site', 'notices', 'Enable/disable notices', '0|1', '0', 1, 0, 1),
 (NOW(), 1, 'site', 'debug', 'Enable/disable debug', '0|1', '1', 1, 0, 1),
 (NOW(), 1, 'site', 'devel', 'Enable/disable development state', '0|1', '1', 1, 0, 1),
 (NOW(), 1, 'site', 'logs', 'Enable/disable logs', '0|1', '0', 1, 0, 1),
@@ -2922,17 +2928,17 @@ INSERT INTO `param` (`updated`, `id_area`, `xrif`, `name`, `description`, `xtype
 --
 
 CREATE TABLE IF NOT EXISTS `privs` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_area` int(11) NOT NULL,
-  `id_who` int(11) NOT NULL,
+  `id_area` int NOT NULL,
+  `id_who` int NOT NULL,
   `what` varchar(32) NOT NULL,
-  `id_what` int(11) NOT NULL,
+  `id_what` int NOT NULL,
   `level` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`),
   KEY `priv` (`id_who`,`what`,`id_what`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -2941,14 +2947,14 @@ CREATE TABLE IF NOT EXISTS `privs` (
 --
 
 CREATE TABLE IF NOT EXISTS `privtypes` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
   `xrif` tinyint(1) NOT NULL,
   `name` varchar(64) NOT NULL,
   `description` varchar(255) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `privtypes`
@@ -3002,10 +3008,10 @@ INSERT INTO `privtypes` (`updated`, `xrif`, `name`, `description`, `xon`) VALUES
 --
 
 CREATE TABLE IF NOT EXISTS `sections` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_area` int(11) NOT NULL,
-  `id_page` int(11) NOT NULL,
+  `id_area` int NOT NULL,
+  `id_page` int NOT NULL,
   `name` varchar(255) NOT NULL,
   `progressive` smallint(2) NOT NULL,
   `settings` text NOT NULL,
@@ -3016,7 +3022,7 @@ CREATE TABLE IF NOT EXISTS `sections` (
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `sections`
@@ -3035,7 +3041,7 @@ INSERT INTO `sections` (`id`, `updated`, `id_area`, `id_page`, `name`, `progress
 --
 
 CREATE TABLE IF NOT EXISTS `sites` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
   `xcode` char(32) NOT NULL,
   `domain` varchar(128) NOT NULL,
@@ -3046,7 +3052,7 @@ CREATE TABLE IF NOT EXISTS `sites` (
   `version` varchar(16) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `sites`
@@ -3062,19 +3068,19 @@ INSERT INTO `sites` (`updated`, `xcode`, `domain`, `title`, `email`, `replyto`, 
 --
 
 CREATE TABLE IF NOT EXISTS `templates` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
   `name` varchar(128) NOT NULL,
   `css` varchar(128) NOT NULL,
   `js` varchar(64) NOT NULL,
-  `id_theme` int(11) NOT NULL,
+  `id_theme` int NOT NULL,
   `description` varchar(255) NOT NULL,
   `settings` text NOT NULL,
   `sections` int(4) NOT NULL,
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `templates`
@@ -3090,7 +3096,7 @@ INSERT INTO `templates` (`id`, `updated`, `name`, `css`, `js`, `id_theme`, `desc
 --
 
 CREATE TABLE IF NOT EXISTS `themes` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
   `name` varchar(128) NOT NULL,
   `description` varchar(255) NOT NULL,
@@ -3099,7 +3105,7 @@ CREATE TABLE IF NOT EXISTS `themes` (
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `themes`
@@ -3116,15 +3122,15 @@ INSERT INTO `themes` (`id`, `updated`, `name`, `description`, `styles`, `version
 --
 
 CREATE TABLE IF NOT EXISTS `uprivs` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_area` int(11) NOT NULL,
-  `id_user` int(11) NOT NULL,
+  `id_area` int NOT NULL,
+  `id_user` int NOT NULL,
   `privtype` varchar(128) NOT NULL,
   `level` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 
 -- --------------------------------------------------------
@@ -3134,9 +3140,9 @@ CREATE TABLE IF NOT EXISTS `uprivs` (
 --
 
 CREATE TABLE IF NOT EXISTS `users` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_group` int(11) NOT NULL,
+  `id_group` int NOT NULL,
   `lang` char(2) NOT NULL,
   `username` varchar(32) NOT NULL,
   `password` varchar(128) NOT NULL,
@@ -3150,7 +3156,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `users`
@@ -3166,18 +3172,18 @@ INSERT INTO `users` (`id`, `updated`, `id_group`, `lang`, `username`, `password`
 --
 
 CREATE TABLE IF NOT EXISTS `widgets` (
-  `id` int(11) NOT NULL auto_increment,
+  `id` int NOT NULL auto_increment,
   `updated` datetime NOT NULL,
-  `id_area` int(11) NOT NULL,
-  `id_user` int(11) NOT NULL,
-  `id_module` int(11) NOT NULL,
+  `id_area` int NOT NULL,
+  `id_user` int NOT NULL,
+  `id_module` int NOT NULL,
   `name` varchar(128) NOT NULL,
   `description` text NOT NULL,
   `xpos` smallint(6) NOT NULL,
   `xlock` tinyint(1) NOT NULL,
   `xon` tinyint(1) NOT NULL,
   PRIMARY KEY  (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4;
 
 --
 -- Install X4 Flags
@@ -3198,7 +3204,7 @@ INSERT INTO modules (updated, id_area, name, title, configurable, admin, searcha
 INSERT INTO privtypes (updated, xrif, name, description, xon) VALUES (NOW(), 1, 'x4_get_by_key', 'X4_GET_BY_KEY', 1);
 INSERT INTO gprivs (updated, id_group, what, level, xon) VALUES (NOW(), 1, 'x4_get_by_key', 4, 1);
 INSERT INTO dictionary (updated, lang, area, what, xkey, xval, xlock, xon) VALUES (NOW(), 'it', 'admin', 'groups', 'X4_GET_BY_KEY', 'Raggruppa articoli per chiave', 0, 1);
-INSERT INTO dictionary (updated, lang, area, what, xkey, xval, xlock, xon) VALUES (NOW(), 'en', 'admin', 'groups', 'X4_GET_BY_KEY', 'Group articles by key', 0, 1)
+INSERT INTO dictionary (updated, lang, area, what, xkey, xval, xlock, xon) VALUES (NOW(), 'en', 'admin', 'groups', 'X4_GET_BY_KEY', 'Group articles by key', 0, 1);
 INSERT INTO dictionary (updated, lang, area, what, xkey, xval, xlock, xon) VALUES (NOW(), 'it', 'admin', 'x4get_by_key', '_X4GET_BY_KEY_CONFIGURATOR_MSG', 'Seleziona una chiave per filtrare gli articoli', 0, 1);
 INSERT INTO dictionary (updated, lang, area, what, xkey, xval, xlock, xon) VALUES (NOW(), 'it', 'admin', 'x4get_by_key', '_X4GET_BY_KEY_OPTION', 'Chiave articoli', 0, 1);
 INSERT INTO dictionary (updated, lang, area, what, xkey, xval, xlock, xon) VALUES (NOW(), 'it', 'admin', 'x4get_by_key', '_X4GET_BY_TAG_OPTION', 'Visualizza Tag', 0, 1);

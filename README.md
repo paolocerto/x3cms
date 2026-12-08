@@ -10,6 +10,13 @@ engine is a Php MVC Framework derived from Kohana (http://kohanaphp.com).
 
 ---
 
+VERSION 1.0 STABLE (Dicember 2026)
+
+I decided to try a new evolution for X3CMS with the help of AI. 
+The main work focused on testability and security.
+An interesting news is PostgreSQL support. 
+
+
 VERSION 0.9.99 STABLE (September 2023)
 
 X3 CMS is now an old project: I learnt a lot working on it.
@@ -64,6 +71,7 @@ After 8 years many things are changed.
 - CSS 3.0 compliant
 - multi language support
 - multi area support
+- multi database support
 - themeable
 	- each area can have a different theme
 	- each theme can have many templates
@@ -87,8 +95,6 @@ After 8 years many things are changed.
 - advanced editing with multiple sections (rows of articles and plugin calls) on each page
 - content versioning
 - centralized file management
-	- image resize
-	- video conversion
 - uncentralized file management with FLMNGR for TinyMCE (require external registration)
 - caching of static pages or only for heaviest queries with APCu
 - RESTful ready
@@ -98,7 +104,7 @@ After 8 years many things are changed.
 HOWTO INSTALL
 
 1 - copy files into your web space
-2 - create a mysql database with charset utf8
+2 - create a MySQL or PostgreSQL database with charset utf8
 3 - set set write permission on:
 	- .htaccess
 	- robots.txt

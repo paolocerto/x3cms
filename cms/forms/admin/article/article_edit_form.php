@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -154,6 +156,7 @@ if ($item->id_page == 0 || $bid == 'x3')
                 <div>'
     );
     $mod = new Area_model();
+    $mod->set_user($_SESSION['xuid']);
     $fields[] = array(
         'label' => _AREA,
         'type' => 'select',
@@ -186,6 +189,7 @@ if ($item->id_page == 0 || $bid == 'x3')
     );
 
     $mod = new Context_model();
+    $mod->set_user($_SESSION['xuid']);
     $fields[] = array(
         'label' => _CONTEXT,
         'type' => 'select',
@@ -266,7 +270,7 @@ $fields[] = array(
 $fields[] = array(
     'label' => _CONTENT,
     'type' => 'textarea',
-    'value' => $item->content,
+    'value' => str_replace("\r\n", "", $item->content),
     'name' => 'content',
     'extra' => 'class="tinymce"'
 );
@@ -408,7 +412,7 @@ $fields[] = array(
 
 // categories
 $camod = new Category_model();
-$ctgs = $camod->get_categories($item->id_area, $item->lang);
+$ctgs = $camod->set_user($_SESSION['xuid'])->get_categories($item->id_area, $item->lang);
 if (!empty($ctgs))
 {
     $fields[] = array(

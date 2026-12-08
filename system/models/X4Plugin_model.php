@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -35,12 +37,12 @@ class X4Plugin_model extends X4Model_core
 			? ' AND hidden = '.$hidden
 			: '';
 
-		return $this->db->query('SELECT m.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT m.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM modules m
-			JOIN uprivs u ON u.id_area = m.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('modules').'
+			JOIN uprivs u ON u.id_area = m.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('modules').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = m.id
 			WHERE m.id_area = '.$id_area.' AND m.pluggable = 1 AND m.xon = 1 '.$where.'
-			GROUP BY m.id
+			GROUP BY m.id, p.id, u.level, p.level
 			ORDER BY m.title ASC');
 	}
 
@@ -49,10 +51,10 @@ class X4Plugin_model extends X4Model_core
 	 */
 	public function get_param(string $plugin_name, int $id_area) : array
 	{
-		return $this->db->query('SELECT DISTINCT pa.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT DISTINCT pa.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM param pa
 			JOIN modules m ON m.name = pa.xrif AND m.id_area = pa.id_area
-			JOIN uprivs u ON u.id_area = m.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('modules').'
+			JOIN uprivs u ON u.id_area = m.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('modules').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = m.id
 			WHERE pa.xrif = '.$this->db->escape($plugin_name).' AND pa.id_area = '.$id_area.'
 			ORDER BY pa.id ASC');
@@ -97,9 +99,9 @@ class X4Plugin_model extends X4Model_core
 	 */
 	public function get_installed(int $id_area) : array
 	{
-		return $this->db->query('SELECT DISTINCT m.*, up.level, IF(p.id IS NULL, up.level, p.level) AS adminlevel
+		return $this->db->query('SELECT DISTINCT m.*, up.level, CASE WHEN p.id IS NULL THEN up.level ELSE p.level END AS adminlevel
 		FROM modules m
-		JOIN uprivs up ON up.id_area = m.id_area AND up.id_user = '.intval($_SESSION['xuid']).' AND (
+		JOIN uprivs up ON up.id_area = m.id_area AND up.id_user = '.$this->uid.' AND (
 			up.privtype = '.$this->db->escape('modules').' OR
 			REPLACE(up.privtype, \'x3_\', \'x3\') = m.name OR
 			REPLACE(up.privtype, \'x4_\', \'x4\') = m.name OR
@@ -109,7 +111,7 @@ class X4Plugin_model extends X4Model_core
 		) AND up.level > 1
 		LEFT JOIN privs p ON p.id_who = up.id_user AND p.what = up.privtype AND p.id_what = m.id
 		WHERE m.id_area = '.$id_area.'
-        GROUP BY m.id
+        GROUP BY m.id, p.id, up.level, p.level
         ORDER BY m.name ASC');
 	}
 
@@ -182,7 +184,7 @@ class X4Plugin_model extends X4Model_core
             $error[] = array('error' => array('_already_installed'), 'label' => $plugin_name);
         }
 
-        if (!file_exists(PATH.'plugins/'.$plugin_name.'/install.php'))
+        if (!file_exists(PATH.'plugins/'.$plugin_name.'/install_'.$this->type.'.php'))
         {
             $error[] = array('error' => array('_missing_plugin_installer'), 'label' => $plugin_name);
         }
@@ -191,7 +193,7 @@ class X4Plugin_model extends X4Model_core
         $area = $this->get_by_id($id_area, 'areas', 'name');
 
         // load installer
-        require_once(PATH.'plugins/'.$plugin_name.'/install.php');
+        require_once(PATH.'plugins/'.$plugin_name.'/install_'.$this->type.'.php');
 
         // check requirements
         $error = $this->check_required($required, $id_area, 0);
@@ -312,13 +314,24 @@ class X4Plugin_model extends X4Model_core
 
 
 	/**
-	 * Check if a plugin is installed and enabled
+	 * Check if a plugin is installed and enabled.
+	 *
+	 * Uses a static per-request cache so repeated calls for the same
+	 * plugin+area (e.g. multiple instances of the same plugin on one page)
+	 * hit the DB only once per request regardless of how many model
+	 * instances call this method.
 	 */
 	public function usable(string $plugin_name, int $id_area) : int
 	{
-		return (int) $this->db->query_var('SELECT xon
-            FROM modules
-            WHERE name = '.$this->db->escape($plugin_name).' AND id_area = '.$id_area);
+		static $cache = [];
+		$key = $plugin_name . '_' . $id_area;
+		if (!array_key_exists($key, $cache))
+		{
+			$cache[$key] = (int) $this->db->query_var('SELECT xon
+                FROM modules
+                WHERE name = '.$this->db->escape($plugin_name).' AND id_area = '.$id_area);
+		}
+		return $cache[$key];
 	}
 
 	/**
@@ -327,7 +340,7 @@ class X4Plugin_model extends X4Model_core
 	 * @param integer	area ID
 	 * @return array	array of objects
 	 */
-	public function get_searchable(int $id_area)
+	public function get_searchable(int $id_area): array
 	{
 		return $this->db->query('SELECT name
 			FROM modules
@@ -380,8 +393,8 @@ class X4Plugin_model extends X4Model_core
 						a.date_in <= '.$this->now.' AND
 						(a.date_out = 0 OR a.date_out >= '.$this->now.') AND
 						a.module = '.$this->db->escape($modname).$where.'
-					GROUP BY a.bid
-					ORDER BY a.id DESC';
+					GROUP BY a.bid, p.url
+					ORDER BY MAX(a.id) DESC';
 
 			$c = $this->db->query_var($sql);
 
@@ -416,9 +429,6 @@ class X4Plugin_model extends X4Model_core
 
 	    foreach ($modules as $k => $v)
 	    {
-
-echo 'MODULE = '.$k.BR;
-
 	        if (is_null($v))
 	        {
 	            // simple case

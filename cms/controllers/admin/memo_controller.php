@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +21,9 @@ class Memo_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -32,12 +34,13 @@ class Memo_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('memo', 'form'));
 
-		$mod = new Memo_model();
+		$mod = $this->container->make(Memo_model::class);
         $items = $mod->get_memos($url, $_SESSION['xuid']);
         if (empty($items))
         {
             // show the form
             $this->edit($url);
+            die;
         }
 
         $view = new X4View_core('modal');
@@ -57,7 +60,7 @@ class Memo_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'memo'));
 
-		$mod = new Memo_model();
+		$mod = $this->container->make(Memo_model::class);
 		$item = ($id)
             ? $mod->get_by_id($id)
             : new Memo_obj($this->site->area->lang, $url);
@@ -106,7 +109,7 @@ class Memo_controller extends X3ui_controller
             $this->response($msg);
         }
 
-        $mod = new Memo_model();
+        $mod = $this->container->make(Memo_model::class);
         if (intval(isset($_post['delete'])))
         {
             $result = $mod->delete($item->id);

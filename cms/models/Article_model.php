@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -35,13 +38,13 @@ class Article_model extends X4Model_core
 	 */
 	public function get_new_bid() : string
 	{
-		return md5(time().'-'.$_SESSION['xuid']);
+		return md5(time().'-'.$this->uid);
 	}
 
 	/**
 	 * Get last version of article with requested bid (unique ID for articles)
 	 */
-	public function get_by_bid(int $id_area, string $lang, string $bid) : stdClass
+	public function get_by_bid(int $id_area, string $lang, string $bid) : stdClass|false
 	{
         return $this->db->query_row('SELECT *
 			FROM articles
@@ -141,7 +144,7 @@ class Article_model extends X4Model_core
 
 		$where = $this->get_where($qs);
 
-		return $this->db->query('SELECT aa.*, c.name AS context, pa.name AS page, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT aa.*, c.name AS context, pa.name AS page, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM articles aa
             JOIN (
                 SELECT MAX(id) AS id, bid
@@ -152,11 +155,11 @@ class Article_model extends X4Model_core
                     '.$where.'
                 GROUP BY bid
 				) b ON b.id = aa.id AND b.bid = aa.bid
-			JOIN uprivs u ON u.id_area = aa.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('articles').'
+			JOIN uprivs u ON u.id_area = aa.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('articles').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = aa.id
 			LEFT JOIN contexts c ON c.id_area = aa.id_area AND c.lang = aa.lang AND c.code = aa.code_context
 			LEFT JOIN pages pa ON pa.id = aa.id_page
-			GROUP BY aa.id
+			GROUP BY aa.id, c.name, pa.name, p.id, u.level, p.level
 			ORDER BY '.$order);
 	}
 
@@ -165,12 +168,12 @@ class Article_model extends X4Model_core
 	 */
 	public function get_contexts(int $id_area, string $lang) : array
 	{
-		return $this->db->query('SELECT c.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT c.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM contexts c
-				JOIN uprivs u ON u.id_area = c.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('categories').'
+				JOIN uprivs u ON u.id_area = c.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('categories').'
 				LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = c.id
 				WHERE c.id_area = '.$id_area.' AND c.lang = '.$this->db->escape($lang).'
-				GROUP BY c.id
+				GROUP BY c.id, p.id, u.level, p.level
 				ORDER BY c.name ASC');
 	}
 
@@ -183,23 +186,23 @@ class Article_model extends X4Model_core
 	        ? ''
 	        : ' AND c.tag = '.$this->db->escape($tag);
 
-		return $this->db->query('SELECT c.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT c.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM categories c
-			JOIN uprivs u ON u.id_area = c.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('categories').'
+			JOIN uprivs u ON u.id_area = c.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('categories').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = c.id
 			WHERE c.id_area = '.$id_area.' AND c.lang = '.$this->db->escape($lang).$where.'
-			GROUP BY c.id
+			GROUP BY c.id, p.id, u.level, p.level
 			ORDER BY c.name ASC');
 	}
 
 	/**
 	 * Get articles of a requested area ID and language code by context code
 	 */
-	public function get_by_context(int $id_area, string $lang, int $code_context, string $str) : array
+	public function get_by_context(int $id_area, string $lang, int $code_context, array $qs) : array
 	{
-	    $where = $this->get_where($str);
+	    $where = $this->get_where($qs);
 
-	    return $this->db->query('SELECT a.*, c.name AS context, pa.name AS page, IF(p.id IS NULL, u.level, p.level) AS level
+	    return $this->db->query('SELECT a.*, c.name AS context, pa.name AS page, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM articles a
             JOIN (
                 SELECT MAX(id) AS id, bid
@@ -211,21 +214,21 @@ class Article_model extends X4Model_core
                 ) b ON b.id = a.id AND b.bid = a.bid
 			LEFT JOIN pages pa ON pa.id = a.id_page
 			JOIN contexts c ON c.id_area = a.id_area AND c.lang = a.lang AND c.code = a.code_context
-			JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('articles').'
+			JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('articles').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = a.id
 			WHERE c.code = '.$code_context.$where.'
-			GROUP BY a.id
+			GROUP BY a.id, c.name, pa.name, p.id, u.level, p.level
 			ORDER BY a.updated DESC');
 	}
 
 	/**
 	 * Get articles of a requested area ID and language code by category
 	 */
-	public function get_by_category(int $id_area, string $lang, string $ctg, string $str) : array
+	public function get_by_category(int $id_area, string $lang, string $ctg, array $qs) : array
 	{
-	    $where = $this->get_where($str);
+	    $where = $this->get_where($qs);
 
-		return $this->db->query('SELECT a.*, c.description AS title, pa.name AS page, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT a.*, c.description AS title, pa.name AS page, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM articles a
             JOIN (
                 SELECT MAX(id) AS id, bid
@@ -237,26 +240,26 @@ class Article_model extends X4Model_core
                 ) b ON b.id = a.id AND b.bid = a.bid
 		    LEFT JOIN pages pa ON pa.id = a.id_page
 			JOIN categories c ON c.id_area = a.id_area AND c.lang = a.lang AND c.name = a.category
-			JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('articles').'
+			JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('articles').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = a.id
 			WHERE c.name = '.$this->db->escape($ctg).$where.'
-			GROUP BY a.id
+			GROUP BY a.id, c.description, pa.name, p.id, u.level, p.level
 			ORDER BY a.updated DESC');
 	}
 
 	/**
 	 * Get articles of a requested area ID and language code by author
 	 */
-	public function get_by_author(int $id_area, string $lang, int $id_author, string $str) : array
+	public function get_by_author(int $id_area, string $lang, int $id_author, array $qs) : array
 	{
 		if ($id_author == 0)
         {
             return [];
         }
 
-        $where = $this->get_where($str);
+        $where = $this->get_where($qs);
 
-        return $this->db->query('SELECT a.*, c.name AS context, pa.name AS page, IF(p.id IS NULL, u.level, p.level) AS level
+        return $this->db->query('SELECT a.*, c.name AS context, pa.name AS page, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
             FROM articles a
             JOIN (
                 SELECT MAX(id) AS id, bid
@@ -268,10 +271,10 @@ class Article_model extends X4Model_core
                 ) b ON b.id = a.id AND b.bid = a.bid
             LEFT JOIN pages pa ON pa.id = a.id_page
             JOIN contexts c ON c.id_area = a.id_area AND c.lang = a.lang AND c.code = a.code_context
-            JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('articles').'
+            JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('articles').'
             LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = a.id
             WHERE a.id_editor = '.$id_author.$where.'
-            GROUP BY a.id
+            GROUP BY a.id, c.name, pa.name, p.id, u.level, p.level
             ORDER BY a.updated DESC');
 	}
 
@@ -280,23 +283,23 @@ class Article_model extends X4Model_core
 	 */
 	public function get_authors(int $id_area, string $lang) : array
 	{
-		return $this->db->query('SELECT a.id, a.id_editor, a.author, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT a.id, a.id_editor, a.author, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM articles a
-			JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('articles').'
+			JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('articles').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = a.id
 			WHERE a.id_area = '.$id_area.' AND a.lang = '.$this->db->escape($lang).' AND LENGTH(a.author) > 0
-			GROUP BY a.author
+			GROUP BY a.author, a.id_editor, a.id, p.id, u.level, p.level
 			ORDER BY a.author ASC');
 	}
 
 	/**
 	 * Get articles of a requested area ID and language code by key
 	 */
-	public function get_by_key(int $id_area, string $lang, string $key, string $str) : array
+	public function get_by_key(int $id_area, string $lang, string $key, array $qs) : array
 	{
-	    $where = $this->get_where($str);
+	    $where = $this->get_where($qs);
 
-		return $this->db->query('SELECT a.*, c.name AS context, pa.name AS page, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT a.*, c.name AS context, pa.name AS page, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM articles a
                 JOIN (
                     SELECT MAX(id) AS id, bid
@@ -308,21 +311,21 @@ class Article_model extends X4Model_core
                     ) b ON b.id = a.id AND b.bid = a.bid
 		        LEFT JOIN pages pa ON pa.id = a.id_page
 				JOIN contexts c ON c.id_area = a.id_area AND c.lang = a.lang AND c.code = a.code_context
-				JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('articles').'
+				JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('articles').'
 				LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = a.id
 				WHERE a.xkeys = '.$this->db->escape($key).$where.'
-				GROUP BY a.id
+				GROUP BY a.id, c.name, pa.name, p.id, u.level, p.level
 				ORDER BY a.updated DESC');
 	}
 
 	/**
 	 * Get articles of a requested area ID and language code by page ID
 	 */
-	public function get_by_page(int $id_area, string $lang, int $id_page, string $str) : array
+	public function get_by_page(int $id_area, string $lang, int $id_page, array $qs) : array
 	{
-	    $where = $this->get_where($str);
+	    $where = $this->get_where($qs);
 
-		return $this->db->query('SELECT a.*, c.name AS context, pa.name AS page, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT a.*, c.name AS context, pa.name AS page, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 				FROM articles a
                 JOIN (
                     SELECT MAX(id) AS id, bid
@@ -334,10 +337,10 @@ class Article_model extends X4Model_core
                     ) b ON b.id = a.id AND b.bid = a.bid
 		        LEFT JOIN pages pa ON pa.id = a.id_page
 				JOIN contexts c ON c.id_area = a.id_area AND c.lang = a.lang AND c.code = a.code_context
-				JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('articles').'
+				JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('articles').'
 				LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = a.id
 				WHERE a.id_page = '.$id_page.$where.'
-				GROUP BY a.id
+				GROUP BY a.id, c.name, pa.name, p.id, u.level, p.level
 				ORDER BY a.updated DESC');
 	}
 
@@ -346,12 +349,12 @@ class Article_model extends X4Model_core
 	 */
 	public function get_keys(int $id_area, string $lang) : array
 	{
-		return $this->db->query('SELECT a.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT a.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM articles a
-			JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('articles').'
+			JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('articles').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = a.id
 			WHERE a.id_area = '.$id_area.' AND a.lang = '.$this->db->escape($lang).' AND LENGTH(a.xkeys) > 0
-			GROUP BY a.xkeys
+			GROUP BY a.xkeys, a.id, p.id, u.level, p.level
 			ORDER BY a.xkeys ASC');
 	}
 
@@ -360,12 +363,12 @@ class Article_model extends X4Model_core
 	 */
 	public function get_history(int $id_area, string $lang, string $bid) : array
 	{
-		return $this->db->query('SELECT a.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT a.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM articles a
-			JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('articles').'
+			JOIN uprivs u ON u.id_area = a.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('articles').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = a.id
 			WHERE a.id_area = '.$id_area.' AND a.lang = '.$this->db->escape($lang).' AND a.bid = '.$this->db->escape($bid).'
-			GROUP BY a.id
+			GROUP BY a.id, p.id, u.level, p.level
 			ORDER BY a.id DESC');
 	}
 
@@ -612,7 +615,18 @@ class Article_model extends X4Model_core
 	 */
 	public function add_filter() : array
 	{
-	    $sql = 'ALTER TABLE articles ADD FULLTEXT `ftext` (ftext)';
+	    // Full-text index syntax differs between MySQL and PostgreSQL
+	    $dbType = X4Core_core::$db[$this->get_db_name()]['db_type'] ?? 'mysql';
+	    if ($dbType === 'pgsql')
+	    {
+	        // PostgreSQL GIN index for full-text search
+	        $sql = "CREATE INDEX IF NOT EXISTS articles_ftext_gin ON articles USING gin(to_tsvector('english', ftext))";
+	    }
+	    else
+	    {
+	        // MySQL FULLTEXT index
+	        $sql = 'ALTER TABLE articles ADD FULLTEXT ftext (ftext)';
+	    }
 	    return $this->db->single_exec($sql);
 	}
 }
@@ -657,16 +671,16 @@ class Article_obj
 	 * Constructor
 	 * initialize article
 	 */
-	public function __construct(int $id_area, string $lang, int $code_context)
+	public function __construct(int $id_area, string $lang, int $code_context, string $email)
 	{
-		// unique ID for all article's versions
-		$this->bid = md5(time().'-'.$_SESSION['xuid']);
+		// unique ID for all article's versions — random, no session dependency
+		$this->bid = bin2hex(random_bytes(16));
 
 		$this->id_area = $id_area;
 		$this->lang = $lang;
 		$this->code_context = $code_context;
 
-		$this->author = $_SESSION['mail'];
+		$this->author = $email;
 		$this->date_in = time();
 	}
 }

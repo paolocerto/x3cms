@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +21,9 @@ class Widgets_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -30,7 +32,7 @@ class Widgets_controller extends X3ui_controller
 	 *
 	 * @return  void
 	 */
-	public function _default()
+	public function _default(): void
 	{
 		// load dictionaries
 		$this->dict->get_wordarray(array('widgets'));
@@ -51,8 +53,8 @@ class Widgets_controller extends X3ui_controller
 		$view->content = new X4View_core('widgets/widgets_list');
 		$view->content->page = $page;
 
-		$mod = new Widget_model();
-		$view->content->items = $mod->get_my_widgets();
+		$mod = $this->container->make(Widget_model::class);
+		$view->content->items = $mod->set_user($_SESSION['xuid'])->get_my_widgets();
 		$view->render(true);
 	}
 
@@ -70,7 +72,7 @@ class Widgets_controller extends X3ui_controller
 	public function set(string $what, int $id, int $value = 0) : void
 	{
 		$msg = null;
-		$mod = new Widget_model();
+		$mod = $this->container->make(Widget_model::class);
 		$id_user = $mod->get_var($id, 'widgets', 'id_user');
 		if ($id_user != $_SESSION['xuid'])
         {
@@ -78,7 +80,7 @@ class Widgets_controller extends X3ui_controller
         }
 		if (is_null($msg))
 		{
-			$mod = new Widget_model();
+			$mod = $this->container->make(Widget_model::class);
 			$result = $mod->update($id, array($what => $value));
 
 			$this->dict->get_words();
@@ -102,7 +104,7 @@ class Widgets_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'widgets'));
 
-		$mod = new Widget_model();
+		$mod = $this->container->make(Widget_model::class);
 		$items = $mod->get_available_widgets($_SESSION['xuid']);
 
 		$view = new X4View_core('modal');
@@ -171,7 +173,7 @@ class Widgets_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'widgets', $_post['id'], 'edit');
 		if (is_null($msg))
 		{
-			$mod = new Widget_model();
+			$mod = $this->container->make(Widget_model::class);
 			$obj = $mod->get_by_id($_post['id'], 'modules', 'id_area, name, title');
 
 			$post = array(
@@ -214,8 +216,8 @@ class Widgets_controller extends X3ui_controller
 			$_post = X4Route_core::$input;
 			$elements = $_post['sort_order'];
 
-			$mod = new Widget_model();
-			$items = $mod->get_my_widgets();
+			$mod = $this->container->make(Widget_model::class);
+			$items = $mod->set_user($_SESSION['xuid'])->get_my_widgets();
 
 			$result = array(0, 1);
 			if ($items && !empty($elements))
@@ -247,7 +249,7 @@ class Widgets_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'widgets'));
 
-		$mod = new Widget_model();
+		$mod = $this->container->make(Widget_model::class);
 		$item = $mod->get_by_id($id, 'widgets', 'description AS name');
 
 		$fields = [];
@@ -281,8 +283,8 @@ class Widgets_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level(1, 'widgets', $_post['id'], 'delete');
 		if (is_null($msg))
 		{
-			$mod = new Widget_model();
-			$result = $mod->my_delete($_post['id']);
+			$mod = $this->container->make(Widget_model::class);
+			$result = $mod->set_user($_SESSION['xuid'])->my_delete($_post['id']);
 
 			$msg = AdminUtils_helper::set_msg($result);
 

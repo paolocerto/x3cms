@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class Sections_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -47,7 +50,8 @@ class Sections_controller extends X3ui_controller
                 _MEMO
             ).$this->actions($id_area, $lang, $id_page, '');
 
-        $mod = new Section_model();
+        $mod = $this->container->make(Section_model::class);
+		$mod->set_user($_SESSION['xuid']);
 		// get page template sections
 		$tpl_sections = $mod->get_template_data($id_page, 'sections');
 
@@ -102,7 +106,7 @@ class Sections_controller extends X3ui_controller
 		$msg = AdminUtils_helper::chk_priv_level($id_area, 'sections', $id, $what);
 		if (is_null($msg))
 		{
-			$mod = new Section_model();
+			$mod = $this->container->make(Section_model::class);
 			$result = $mod->update($id, array($what => $value));
 
 			$this->dict->get_words();
@@ -126,7 +130,7 @@ class Sections_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'sections'));
 
-		$mod = new Section_model();
+		$mod = $this->container->make(Section_model::class);
         $theme_styles = $mod->get_theme_styles($id_page);
 
 		if ($id)
@@ -218,7 +222,7 @@ class Sections_controller extends X3ui_controller
 
 			// used only with files
 			$error = [];
-			$mod = new Section_model();
+			$mod = $this->container->make(Section_model::class);
 
             // get the previuos
             if ($id)
@@ -413,7 +417,7 @@ class Sections_controller extends X3ui_controller
 	{
         $this->dict->get_wordarray(array('form', 'sections'));
 
-		$mod = new Section_model();
+		$mod = $this->container->make(Section_model::class);
 		$item = $mod->get_by_id($id, 'sections', 'id, id_area, name, progressive, id_page');
 
 		$fields = [];
@@ -448,7 +452,7 @@ class Sections_controller extends X3ui_controller
 
 		if (is_null($msg))
 		{
-			$mod = new Section_model();
+			$mod = $this->container->make(Section_model::class);
 			$result = $mod->delete($item->id);
 
 			$msg = AdminUtils_helper::set_msg($result);
@@ -477,7 +481,8 @@ class Sections_controller extends X3ui_controller
             $_post = X4Route_core::$input;
 			$elements = $_post['sort_order'];
 
-            $mod = new Section_model();
+            $mod = $this->container->make(Section_model::class);
+            $mod->set_user($_SESSION['xuid']);
             $items = $mod->get_items($id_page);
 
 			// get fixed sections
@@ -533,7 +538,8 @@ class Sections_controller extends X3ui_controller
         $view->content->page = $page;
 		$view->content->pagetoedit = $epage;
 
-		$smod = new Section_model();
+		$smod = $this->container->make(Section_model::class);
+		$smod->set_user($_SESSION['xuid']);
 		$view->content->mod = $smod;
 
 		// get contexts
@@ -574,7 +580,7 @@ class Sections_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('articles'));
 
-		$mod = new Section_model();
+		$mod = $this->container->make(Section_model::class);
 		$art = $mod->get_by_bid($bid);
 
         $page = $mod->get_by_id($id_page, 'pages', 'id_area, lang');
@@ -625,7 +631,7 @@ class Sections_controller extends X3ui_controller
 				'xon' => 1
 			);
 
-            $mod = new Section_model();
+            $mod = $this->container->make(Section_model::class);
 
 			// handle _POST for each section
 			for ($i = 1; $i <= $_POST['snum']; $i++)

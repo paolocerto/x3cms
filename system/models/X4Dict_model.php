@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -39,7 +41,7 @@ class X4Dict_model extends X4Model_core
 	/**
 	 * Set area
 	 */
-	public function __set_area(string $area)
+	public function __set_area(string $area): void
 	{
 		$this->area = $area;
 	}
@@ -47,7 +49,7 @@ class X4Dict_model extends X4Model_core
 	/**
 	 * Set lang
 	 */
-	public function __set_lang(string $lang)
+	public function __set_lang(string $lang): void
 	{
 		$this->lang = $lang;
 	}
@@ -55,7 +57,7 @@ class X4Dict_model extends X4Model_core
 	/**
 	 * Get a dictionary section and define keys
 	 */
-	public function get_words(string $what = 'global')
+	public function get_words(string $what = 'global'): void
 	{
 		// check APC
 		$keys = (APC)
@@ -78,7 +80,7 @@ class X4Dict_model extends X4Model_core
 	/**
 	 * Define multiple sections
 	 */
-	public function get_wordarray(array $sections)
+	public function get_wordarray(array $sections): void
 	{
 		array_unshift($sections, 'global');
 		foreach ($sections as $i)
@@ -188,7 +190,7 @@ class Obj_msg
 	/**
 	 * Replace message contents
 	 */
-	public function replace(string $title = '', string $str = '')
+	public function replace(string $title = '', string $str = ''): void
 	{
 		if (!empty($title))
         {
@@ -201,7 +203,7 @@ class Obj_msg
 	/**
 	 * Replace message content
 	 */
-	public function replace_html(string $str = '')
+	public function replace_html(string $str = ''): void
 	{
 		$this->content = $str;
 	}
@@ -209,7 +211,7 @@ class Obj_msg
 	/**
 	 * Envelope message content
 	 */
-	public function enclose(string $before, string $after)
+	public function enclose(string $before, string $after): void
 	{
 		$this->content = $before.$this->content.$after;
 	}
@@ -217,7 +219,7 @@ class Obj_msg
 	/**
 	 * Set module and param
 	 */
-	public function module(string $module, string $param)
+	public function module(string $module, string $param): void
 	{
 		$this->module = $module;
 		$this->param = $param;

@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -18,9 +20,9 @@ class Create_controller extends X4Cms_controller
 	/**
 	 * Constructor
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 	}
 
 	/**
@@ -54,7 +56,7 @@ class Create_controller extends X4Cms_controller
 	    else
 	    {
 	        // create the controller
-	        $mod = new X3cli_model();
+	        $mod = $this->container->make(X3cli_model::class);
 	        $res = $mod->create_controller($area, $name);
 
             if ($res)
@@ -101,7 +103,7 @@ class Create_controller extends X4Cms_controller
         else
         {
             // create the model
-            $mod = new X3cli_model();
+            $mod = $this->container->make(X3cli_model::class);
 	        $res = $mod->create_model($area, $name);
 
             if ($res)
@@ -133,7 +135,7 @@ class Create_controller extends X4Cms_controller
 	    else
 	    {
 	        // create the view
-	        $mod = new X3cli_model();
+	        $mod = $this->container->make(X3cli_model::class);
 	        $res = $mod->create_view($area, $name);
 
             if ($res)
@@ -158,7 +160,7 @@ class Create_controller extends X4Cms_controller
             $name = X4Utils_helper::slugify($name, true, true);
 
             // create the dictionary section
-            $mod = new X3cli_model();
+            $mod = $this->container->make(X3cli_model::class);
             $res = $mod->create_dictionary($area, $name);
 
             if (!is_null($res))

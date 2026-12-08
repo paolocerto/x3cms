@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +21,9 @@ class Bookmarks_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct('bookmarks');
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -39,7 +41,7 @@ class Bookmarks_controller extends X3ui_controller
 
         if (X4Route_core::$input)
 		{
-            $mod = new Bookmark_model();
+            $mod = $this->container->make(Bookmark_model::class);
 
             $_post = X4Route_core::$input;
             // remove last question mark
@@ -104,7 +106,7 @@ class Bookmarks_controller extends X3ui_controller
 	 */
 	public function delete(int $id) : void
 	{
-		$mod = new Bookmark_model();
+		$mod = $this->container->make(Bookmark_model::class);
 
         $item = $mod->get_by_id($id, 'bookmarks', 'id, id_user');
 

@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -98,6 +100,7 @@ class X4View_core
 		{
 			return $this->$key;
 		}
+		return null;
 	}
 
 	/**
@@ -111,7 +114,7 @@ class X4View_core
 	/**
 	 * Renders a view.
 	 */
-	public function render(bool $print = false)
+	public function render(bool $print = false): string|false
 	{
 		// Merge global and local data, local overrides global with the same name
 		$data = array_merge(self::$global_data, $this->local_data);
@@ -124,10 +127,8 @@ class X4View_core
 			// Display the output
 			echo $output;
 		}
-		else
-		{
-			return $output;
-		}
+
+		return $output;
 	}
 
 }

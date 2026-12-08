@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -347,7 +349,7 @@ class X4Form_helper
 			{
 				$tmp .= $e['aold'];
 			}
-			elseif (isset($e['old']) && !isset($e['hide_old']))
+			else
 			{
 				$tmp .= $e['old'];
 			}
@@ -456,6 +458,7 @@ class X4Form_helper
 
 		$tmp = '';
         $c = 0;
+
         $error = isset($e['error'])
 				? 'class="error"'
 				: '';
@@ -514,6 +517,11 @@ class X4Form_helper
 					? 'checked="checked"'
 					: '';
 
+                if ($n > 10 && $k == round($n/2) && isset($e['separator']))
+                {
+                    $tmp .= $e['separator'];
+                }
+
 				$tmp .= '<div class="'.$class.'">
                             <label '.$error.' for="'.$e['name'].'_'.$c.'">
                                 <input type="checkbox" name="'.$e['name'].'[]" id="'.$e['name'].'_'.$c.'" '.$extra.' value="'.$i->$v.'" '.$checked.' />
@@ -531,7 +539,7 @@ class X4Form_helper
                 $tmp .= '</div></div>';
             }
             // NOTE: this works only with TailwindCSS
-			$tmp = '<div class="'.$container.' mt-2"><div>'.$tmp.'</div></div>';
+			$tmp = '<div class="'.$container.' mt-2">'.$tmp.'</div>';
 		}
 		return $tmp.self::suggestion($e);
 	}
@@ -868,7 +876,7 @@ class X4Form_helper
 	/**
 	 * Create captcha image
 	 */
-	public static function captcha(int $length = 5, string $font = 'espek___.ttf', array $bg = [255, 255, 255])
+	public static function captcha(int $length = 5, string $font = 'espek___.ttf', array $bg = [255, 255, 255]): never
 	{
 		$_SESSION['captcha'] = X4Text_helper::random_string($length);
 		// create image
@@ -979,15 +987,24 @@ class X4Form_helper
                     // to disable all not selected options
                     if ($disabled[0] == 'NOT_SELECTED')
                     {
-                        $dis = ' disabled = "disabled"';
+                        $dis = ' disabled';
                     }
                     else
                     {
                         $field = $disabled[0];
-                        eval('$chk = "'.$i->$field.'"'.$disabled[1].'"'.$disabled[2].'";');
+                        $fval = (string) ($i->$field ?? '');
+                        $cval = (string) ($disabled[2] ?? '');
+                        $chk = match($disabled[1] ?? '==') {
+                            '>'  => $fval >  $cval,
+                            '>=' => $fval >= $cval,
+                            '<'  => $fval <  $cval,
+                            '<=' => $fval <= $cval,
+                            '!=' => $fval != $cval,
+                            default => $fval == $cval,
+                        };
                         if ($chk)
                         {
-                            $dis = ' disabled = "disabled"';
+                            $dis = ' disabled';
                             $sign = '-';
                         }
                     }

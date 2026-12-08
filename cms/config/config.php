@@ -1,4 +1,8 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -18,17 +22,16 @@
  */
 function init_secret() : void
 {
-    // TO REVIEW TOTALLY
-    $source = APATH.'files';
+    $source = APATH.'files/files';
     $destination = APATH.'files/secret/'.SPREFIX.SECRET;
-    if (!is_dir($destination.'/files'))
+    if (!is_dir($source.'/files'))
     {
         echo 'Missing files for secret';
         die;
     }
 
     // create secret
-    mkdir($destination, 0777, true);
+    mkdir($destination, 0755, true);
     // copy dir
     $iterator = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($source, RecursiveDirectoryIterator::SKIP_DOTS),
@@ -76,7 +79,7 @@ $default = [];
 define('SECRET', md5(SPREFIX.SALT.$_SERVER['DOCUMENT_ROOT']));
 if (!file_exists(APATH.'files/secret/'.SPREFIX.SECRET))
 {
-    //init_secret();
+    init_secret();
 }
 // extra config file
 // here we store info about extra areas
@@ -99,7 +102,7 @@ define('COOKIE', 'your_cookie_name');	// set your cookie name
 define('SITE', 'sitekey');				// site key used for checking login status: use an unique key to distinguish between different sites in the same domain
 
 // security
-define('HASH', 'sha1');					// hash method (sha1, sha512 or whatever you want, up to 128 char) DO NOT CHANGE AFTER INSTALLATION!
+define('HASH', 'sha512');					// hash method (sha1, sha512 or whatever you want, up to 128 char) DO NOT CHANGE AFTER INSTALLATION!
 
 
 // localization

@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -31,9 +34,9 @@ class Articles_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -58,8 +61,8 @@ class Articles_controller extends X3ui_controller
         // get query string from filter
         $qs = X4Route_core::get_query_string();
 
-		$area = new Area_model();
-	    list($id_area, $areas) = $area->get_my_areas(0, $id_area);
+		$area = $this->container->make(Area_model::class);
+	    list($id_area, $areas) = $area->set_user($_SESSION['xuid'])->get_my_areas(0, $id_area);
 
 		// get page
 		$page = $this->get_page('articles');
@@ -73,7 +76,8 @@ class Articles_controller extends X3ui_controller
                 _MEMO
             ).$this->actions($id_area, $lang);
 
-		$mod = new Article_model();
+		$mod = $this->container->make(Article_model::class);
+		$mod->set_user($_SESSION['xuid']);
 
         // switchers
         $view->id_area = $id_area;
@@ -101,7 +105,7 @@ class Articles_controller extends X3ui_controller
 
         $view->content->page = $page;
         $mod = new Page_model($id_area, $lang);
-        $view->content->pages = $mod->get_pages();
+        $view->content->pages = $mod->set_user($_SESSION['xuid'])->get_pages();
 
         $view->content->qs = $qs;
 		$view->content->pp = $pp;
@@ -132,7 +136,7 @@ class Articles_controller extends X3ui_controller
         $_post['bulk'] = json_decode($_post['bulk']);
 		if (!empty($_post) && isset($_post['bulk']) && is_array($_post['bulk']) && !empty($_post['bulk']))
 		{
-            $mod = new Article_model();
+            $mod = $this->container->make(Article_model::class);
             // NOTE: we here have only bulk_action = delete
             foreach ($_post['bulk'] as $i)
             {
@@ -173,7 +177,7 @@ class Articles_controller extends X3ui_controller
 		if (is_null($msg))
 		{
 			// do action
-			$mod = new Article_model();
+			$mod = $this->container->make(Article_model::class);
 			$result = $mod->update($id, array($what => $value));
 
 			// set message
@@ -203,7 +207,7 @@ class Articles_controller extends X3ui_controller
 		if (is_null($msg))
 		{
 			// do action
-			$mod = new Article_model();
+			$mod = $this->container->make(Article_model::class);
 			$result = $mod->update_by_bid($id, array($what => $value));
 
 			// set message
@@ -227,8 +231,8 @@ class Articles_controller extends X3ui_controller
 	 */
 	public function refresh_areas() : void
 	{
-		$mod = new Area_model();
-		$items = $mod->get_areas();
+		$mod = $this->container->make(Area_model::class);
+		$items = $mod->set_user($_SESSION['xuid'])->get_areas();
         header('Content-type: application/json');
         echo json_encode($items);
 	}
@@ -238,7 +242,7 @@ class Articles_controller extends X3ui_controller
 	 */
 	public function refresh_languages(int $id_area) : void
 	{
-		$mod = new Language_model();
+		$mod = $this->container->make(Language_model::class);
 		$items = $mod->get_alanguages($id_area);
         echo X4Form_helper::get_options($items, 'code', 'language');
 	}
@@ -248,8 +252,8 @@ class Articles_controller extends X3ui_controller
 	 */
 	public function refresh_contexts(int $id_area, string $lang) : void
 	{
-		$mod = new Context_model();
-		$items = $mod->get_codes($id_area, $lang, 1);
+		$mod = $this->container->make(Context_model::class);
+		$items = $mod->set_user($_SESSION['xuid'])->get_codes($id_area, $lang, 1);
         echo X4Form_helper::get_options($items, 'code', 'name');
 	}
 
@@ -258,8 +262,8 @@ class Articles_controller extends X3ui_controller
 	 */
 	public function refresh_pages(int $id_area, string $lang) : void
 	{
-		$mod = new Context_model();
-        $items = $mod->get_pages($id_area, $lang);
+		$mod = $this->container->make(Context_model::class);
+        $items = $mod->set_user($_SESSION['xuid'])->get_pages($id_area, $lang);
         echo X4Form_helper::get_options($items, 'id', 'name');
 	}
 
@@ -269,7 +273,8 @@ class Articles_controller extends X3ui_controller
 	public function refresh_module(int $id_area) : void
 	{
 		// get array of modules
-		$plugin = new X4Plugin_model();
+		$plugin = $this->container->make(X4Plugin_model::class);
+		$plugin->set_user($_SESSION['xuid']);
 		$items = $plugin->get_modules($id_area);
         echo X4Form_helper::get_options($items, 'name', 'description', '');
 	}
@@ -294,7 +299,7 @@ class Articles_controller extends X3ui_controller
 			? $qs['ref']
 			: '';
 
-		$mod = new Article_model();
+		$mod = $this->container->make(Article_model::class);
 
 		// simple editing
 		if ($id_page && $bid != 'x3')
@@ -305,7 +310,7 @@ class Articles_controller extends X3ui_controller
 		// get object
 		$item = ($bid && $bid != 'x3')
 			? $mod->get_by_bid($id_area, $lang, $bid)
-			: new Article_obj($id_area, $lang, $code_context);
+			: new Article_obj($id_area, $lang, $code_context, $_SESSION['mail']);
 
 		// dedicated page when called from composer
 		if ($bid == 'x3')
@@ -327,7 +332,7 @@ class Articles_controller extends X3ui_controller
 			$item->bid = $mod->get_new_bid();
 		}
 
-		$lmod = new Language_model();
+		$lmod = $this->container->make(Language_model::class);
 
 		// build the form
         $form_fields = new X4Form_core('article/article_edit');
@@ -370,7 +375,7 @@ class Articles_controller extends X3ui_controller
 		// content
 		$view->content = new X4View_core('editor');
 
-		$pmod = new Page_model();
+		$pmod = $this->container->make(Page_model::class);
 		if ($id_page && $bid != 'x3')
 		{
 			// simple editing
@@ -423,7 +428,7 @@ class Articles_controller extends X3ui_controller
 		$this->dict->get_wordarray(array('form', 'articles', $module));
 
 		// get configurator
-		$module = ucfirst($module).'_model';
+		$module = __NAMESPACE__.'\\'.ucfirst($module).'_model';
 		$mod = new $module('default');
 
 		// build the form
@@ -568,7 +573,7 @@ class Articles_controller extends X3ui_controller
 			}
 
 			// insert article
-			$mod = new Article_model();
+			$mod = $this->container->make(Article_model::class);
 
 			// check for context
 			// if the code_context is changed we assign a new bid to the article
@@ -641,7 +646,8 @@ class Articles_controller extends X3ui_controller
 		$view->content->bid = $bid;
 
 		// left
-		$mod = new Article_model();
+		$mod = $this->container->make(Article_model::class);
+		$mod->set_user($_SESSION['xuid']);
 		$view->content->art = $mod->get_by_bid($id_area, $lang, $bid);
 		$view->content->history = $mod->get_history($id_area, $lang, $bid);
 		$view->render(true);
@@ -656,7 +662,7 @@ class Articles_controller extends X3ui_controller
 		$this->dict->get_wordarray(array('form', 'history', 'articles'));
 
 		// get object
-		$mod = new Article_model();
+		$mod = $this->container->make(Article_model::class);
 		$item = $mod->get_by_id($id, 'articles', 'id, id_area, date_in, date_out');
 
 		// build the form
@@ -705,7 +711,7 @@ class Articles_controller extends X3ui_controller
 				'date_out' => (empty($_post['date_out'])) ? 0 : strtotime($_post['date_out'])
 			);
 
-			$mod = new Article_model();
+			$mod = $this->container->make(Article_model::class);
 			$result = $mod->update($_post['id'], $post);
 
 			$msg = AdminUtils_helper::set_msg($result);
@@ -729,7 +735,7 @@ class Articles_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'articles'));
 
-		$mod = new Article_model();
+		$mod = $this->container->make(Article_model::class);
 		$item = $mod->get_by_bid($id_area, $lang, $bid);
 
 		$fields = [];
@@ -764,7 +770,7 @@ class Articles_controller extends X3ui_controller
 	{
 		$msg = null;
 		// check permissions on articles
-		$mod = new Article_model();
+		$mod = $this->container->make(Article_model::class);
 		$artt = $mod->get_all_by_bid($item->id_area, $item->lang, $item->bid);
 		foreach ($artt as $i)
 		{
@@ -775,7 +781,7 @@ class Articles_controller extends X3ui_controller
 		}
 
 		// check permissions on pages
-		$smod = new Section_model();
+		$smod = $this->container->make(Section_model::class);
 		$pp = $smod->get_pages_by_bid($item->bid);
 		foreach ($pp as $i)
 		{
@@ -809,7 +815,7 @@ class Articles_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'articles'));
 
-        $mod = new Article_model();
+        $mod = $this->container->make(Article_model::class);
 		$item = $mod->get_by_id($id, 'articles', 'id, id_area, name, updated');
 
 		$fields = [];
@@ -846,7 +852,7 @@ class Articles_controller extends X3ui_controller
 
 		if (is_null($msg))
 		{
-			$mod = new Article_model();
+			$mod = $this->container->make(Article_model::class);
 			$result = $mod->delete($item->id);
 
 			if ($result[1])

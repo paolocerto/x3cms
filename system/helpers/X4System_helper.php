@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -86,7 +88,7 @@ class X4System_helper
     /**
 	 * Get info about server load on Linux systems
 	 */
-	private static function getServerLoadLinuxData()
+	private static function getServerLoadLinuxData(): array|null
     {
         $stats = @file_get_contents("/proc/stat");
         if ($stats !== false)

@@ -23,7 +23,7 @@ if (isset($page)) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="<?php echo X4Route_core::$lang ?>">
+<html lang="<?php echo X3CMS\X4Route_core::$lang ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1">
@@ -83,7 +83,7 @@ if (RTL)
         root = "<?php echo BASE_URL ?>",
         theme = "<?php echo $this->site->area->theme ?>",
         area_id = <?php echo $page->id_area ?>,
-        lang = "<?php echo X4Route_core::$lang.'-'.strtoupper(X4Route_core::$lang) ?>",
+        lang = "<?php echo X3CMS\X4Route_core::$lang.'-'.strtoupper(X3CMS\X4Route_core::$lang) ?>",
         completed = "<?php echo _MSG_OK ?>";
         warning = "<?php echo _WARNING ?>",
         error = "<?php echo _MSG_ERROR ?>";
@@ -196,8 +196,8 @@ if (!$this->site->data->xon)
     <main id="main" class="flex flex-row items-stretch bg-gray-300 text-gray-600">
 <?php
 // sidebar
-$view = new X4View_core('sidebar');
-$view->lang = X4Route_core::$lang;
+$view = new X3CMS\X4View_core('sidebar');
+$view->lang = X3CMS\X4Route_core::$lang;
 $view->menus = $menus;
 echo $view->render(false);
 ?>

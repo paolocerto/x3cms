@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -68,9 +70,9 @@ class File_model extends X4Model_core
 	 */
 	public function get_areas() : array
 	{
-		return $this->db->query('SELECT a.id, a.title, a.description, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT a.id, a.title, a.description, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM areas a
-			JOIN uprivs u ON u.id_area = a.id AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('areas').'
+			JOIN uprivs u ON u.id_area = a.id AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('areas').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = a.id
 			ORDER BY a.id ASC');
 	}
@@ -80,12 +82,12 @@ class File_model extends X4Model_core
 	 */
 	public function get_tree() : array
 	{
-		return $this->db->query('SELECT a.id, a.title, a.description, f.category, f.subcategory, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT a.id, a.title, a.description, f.category, f.subcategory, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM areas a
 			JOIN files f ON f.id_area = a.id
-			JOIN uprivs u ON u.id_area = a.id AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('files').'
+			JOIN uprivs u ON u.id_area = a.id AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('files').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = f.id
-			GROUP BY a.id, f.category, f.subcategory
+			GROUP BY a.id, f.category, f.subcategory, p.id, u.level, p.level
 			ORDER BY a.title ASC, f.category ASC, f.subcategory ASC');
 	}
 
@@ -160,12 +162,12 @@ class File_model extends X4Model_core
             }
 		}
 
-		return $this->db->query('SELECT f.*, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT f.*, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM files f
-			JOIN uprivs u ON u.id_area = f.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('files').'
+			JOIN uprivs u ON u.id_area = f.id_area AND u.id_user = '.$this->uid.' AND u.privtype = '.$this->db->escape('files').'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = f.id
 			WHERE f.id_area = '.$id_area.$where.'
-			GROUP BY f.id
+			GROUP BY f.id, p.id, u.level, p.level
 			ORDER BY f.name ASC');
 	}
 

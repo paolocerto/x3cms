@@ -287,6 +287,7 @@ function xmodal() {
             this.modal = true;
             await fetch(url, {
                 method: "GET",
+                cache: "no-store",
                 headers: { "Content-Type": "text/html" }
             })
             .then(res => res.text())
@@ -738,6 +739,11 @@ function checker(prefix, items) {
     return chk;
 }
 
+// shorten urlencoded string
+function compact(str) {
+    return str.replace(/%22%3A0%2C%22/g, "=").replace(/%22%3A0%7D%2C%7B%22/g, "*").replace(/%22%2C%22/g, ",").replace(/%2F/g, "_.").replace(/%22%3A%22/g, "@").replace(/%20/g, "+");
+}
+
 const validate = function(e, v) {
     if (v == null) {
         return false;
@@ -752,7 +758,7 @@ const validate = function(e, v) {
                 break;
             case "numeric":
                 v = parseFloat(v);
-                if (isNaN(v)) {
+                if (!isNaN(v)) {
                     res = false;
                 }
                 break;
@@ -835,6 +841,7 @@ function configurator() {
                 switch(e.type) {
                     case "text":
                     case "textarea":
+                    case "time":
                         let tel = document.getElementById(e.name);
                         if (tel != null) {
                             val = tel.value;
@@ -844,8 +851,12 @@ function configurator() {
                         }
                         break;
                     case "integer":
-                    case "time":
-                        val = document.getElementById(e.name).value;
+                        let n = document.getElementById(e.name);
+                        if (n != null && n.value != "") {
+                            val = parseInt(n.value);
+                        } else {
+                            val = "";
+                        }
                         break;
                     case "checkbox":
                         let elem = document.getElementById(e.name);
@@ -853,7 +864,6 @@ function configurator() {
                         break;
                     case "radio":
                         val = document.querySelector('input[name="'+e.name+'"]:checked').value;
-                        console.log(val);
                         break;
                     case "select":
                         let selectElement = document.getElementById(e.name);
@@ -916,7 +926,7 @@ function configurator() {
             });
         },
         composer_update_table() {
-            let data = encodeURIComponent(JSON.stringify(this.xdata))
+            let data = encodeURIComponent(JSON.stringify(this.xdata));
             fetch(root + this.xurl+compact(data)+"/"+this.xname+"/"+this.xmove+"/1", {
                 method: "GET",
                 headers: { "Content-Type": "text/html" }
@@ -941,7 +951,6 @@ function configurator() {
                 switch(e.type) {
                     case "text":
                     case "textarea":
-                    case "integer":
                     case "time":
                         let chks = tmp[index] != null
                             ? tmp[index][e.name]
@@ -950,6 +959,12 @@ function configurator() {
                         if (el != null) {
                             el.value = chks;
                         }
+                        break;
+                    case "integer":
+                        let n = (tmp[index] != null && tmp[index][e.name] != "")
+                            ? parseInt(tmp[index][e.name])
+                            : "";
+                        document.getElementById(e.name).value = n;
                         break;
                     case "select":
                         let chkss = tmp[index] != null
@@ -973,7 +988,6 @@ function configurator() {
                         break;
                     case "array":
                         let checkboxes = document.getElementsByName(e.name+"[]");
-                        console.log(tmp);
                         [...checkboxes].map((el) => {
                             if (tmp[index][e.name].includes(el.value)) {
                                 el.checked = true;

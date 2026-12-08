@@ -1,4 +1,9 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+use PDO;
+use PDOException;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -74,9 +79,9 @@ final class X4mysql_driver extends X3db_driver
 	 *
 	 * @param   string  $sql    SQL query to execute
 	 * @param   string  $msg    Error message
-	 * @return  string
+	 * @return  void
 	 */
-	public function print_error(string $sql, string $msg) : string
+	public function print_error(string $sql, string $msg): void
 	{
 		// If there is an error then take note of it
 		echo  '<h1>SQL/DB Error</h1><blockquote><b>SQL: '.$sql.'</b><br /><br />ERROR: '.$msg.'</blockquote><br /><br />';
@@ -123,42 +128,20 @@ final class X4mysql_driver extends X3db_driver
 	}
 
     /**
-	 * Runs a query and returns the result.
+	 * Runs a query, dumps the result to output, and returns it.
+	 * Only use during development — do not leave calls in production code.
 	 *
-	 * @param   mixed   $sql    SQL query to execute
-	 * @return  Database_Result
+	 * @param   string  $sql    SQL query to execute
+	 * @return  mixed
 	 */
 	public function query_debug(string $sql) : mixed
 	{
-		if (empty($sql))
+		$res = $this->query($sql);
+		if (DEBUG)
 		{
-			return false;
+			echo '<pre>SQL: '.htmlspecialchars($sql).'</pre>';
+			var_dump($res);
 		}
-
-		// No link? Connect!
-		$this->link || $this->connect();
-		$this->latest_query = $sql;
-		$res = [];
-
-		try
-		{
-			$sth = $this->link->prepare($sql);
-		    $sth->execute();
-
-			$sth->setFetchMode(PDO::FETCH_OBJ);
-			$res = $sth->fetchAll();
-			$sth = null;
-		}
-		catch (PDOException $e)
-		{
-			if (DEBUG)
-			{
-				$this->print_error($sql, $e->getMessage());
-				die;
-			}
-		}
-		// query counter
-		self::$queries++;
 		return $res;
 	}
 
@@ -168,7 +151,7 @@ final class X4mysql_driver extends X3db_driver
 	 * @param   string  $sql
 	 * @return  Database_Result
 	 */
-	public function query_row(string $sql) : mixed
+	public function query_row(string $sql) : stdClass|false
 	{
 		if (empty($sql))
 		{
@@ -181,7 +164,7 @@ final class X4mysql_driver extends X3db_driver
 		$this->latest_query = $sql;
 
 		// add limit if needed
-		if (strstr($sql, 'LIMIT 0, 1') == '')
+		if (strstr($sql, 'LIMIT 0, 1') === false)
 		{
 			$sql .= ' LIMIT 0, 1';
 		}

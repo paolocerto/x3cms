@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -27,7 +29,7 @@ class Log_model extends X4Model_core
     /**
      * Unlog - remove log
      */
-    public function unlog(string $case, array $data)
+    public function unlog(string $case, array $data): array
     {
         $sql = 'DELETE FROM logs
             WHERE who = '.intval($data['who']).' AND

@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -35,11 +38,11 @@ class User_model extends X4Model_core
 	/**
 	 * Get user by ID
 	 */
-	public function get_user_by_id(int $id) : stdClass
+	public function get_user_by_id(int $id) : stdClass|false
 	{
-		return $this->db->query_row('SELECT u.*, g.name AS groupname, IF(p.id IS NULL, up.level, p.level) AS plevel
+		return $this->db->query_row('SELECT u.*, g.name AS groupname, CASE WHEN p.id IS NULL THEN up.level ELSE p.level END AS plevel
             FROM users u
-            JOIN uprivs up ON up.id_user = '.intval($_SESSION['xuid']).' AND up.privtype = '.$this->db->escape('users').'
+            JOIN uprivs up ON up.id_user = '.$this->uid.' AND up.privtype = '.$this->db->escape('users').'
             LEFT JOIN privs p ON p.id_who = up.id_user AND p.what = up.privtype AND p.id_what = u.id
             JOIN xgroups g ON g.id = u.id_group
             WHERE u.id = '.$id);
@@ -50,14 +53,14 @@ class User_model extends X4Model_core
 	 */
 	public function get_users(int $id_group) : array
 	{
-        return $this->db->query('SELECT u.*, IF(p.id IS NULL, up.level, p.level) AS level
+        return $this->db->query('SELECT u.*, CASE WHEN p.id IS NULL THEN up.level ELSE p.level END AS level
             FROM users u
-            JOIN uprivs up ON up.id_user = '.intval($_SESSION['xuid']).' AND up.privtype = '.$this->db->escape('users').'
+            JOIN uprivs up ON up.id_user = '.$this->uid.' AND up.privtype = '.$this->db->escape('users').'
             LEFT JOIN privs p ON p.id_who = up.id_user AND p.what = up.privtype AND p.id_what = u.id
-            JOIN aprivs ap ON ap.id_user = '.intval($_SESSION['xuid']).' AND ap.id_area != 1
+            JOIN aprivs ap ON ap.id_user = '.$this->uid.' AND ap.id_area != 1
             JOIN aprivs ap2 ON ap2.id_user = u.id AND ap2.id_area = ap.id_area
-            WHERE u.id_group = '.$id_group.' AND (u.hidden = 0 OR '.intval($_SESSION['level']).' > 4)
-            GROUP BY u.id
+            WHERE u.id_group = '.$id_group.' AND (u.hidden = 0 OR '.$this->level.' > 4)
+            GROUP BY u.id, p.id, up.level
             ORDER BY u.username ASC');
 	}
 

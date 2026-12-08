@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -219,16 +221,17 @@ $fields[] = array(
 );
 
 // permissions on areas
+$values = X4Array_helper::obj2array($aprivs, '', 'id_area');
 
 $fields[] = array(
     'label' => _DOMAIN,
     'type' => 'mcheckbox',
-    'value' => X4Array_helper::obj2array($aprivs, '', 'id_area'),
+    'value' => $values,
     'options' => array($areas, 'id', 'name'),
     //'multiple' => 4,
     'name' => 'domain',
     'rule' => 'required',
-    'checked' => X4Array_helper::obj2array($aprivs, '', 'id_area')
+    'checked' => $values
     //'extra' => 'class="w-full"'
 );
 

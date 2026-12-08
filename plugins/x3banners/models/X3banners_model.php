@@ -1,5 +1,6 @@
-
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -122,13 +123,13 @@ class X3banners_model extends X4Model_core
             $where .= ' AND x.id_page = '.intval($qs['xid_page']);
         }
 
-		return $this->db->query('SELECT x.*, pg.name AS page, IF(p.id IS NULL, u.level, p.level) AS level
+		return $this->db->query('SELECT x.*, pg.name AS page, CASE WHEN p.id IS NULL THEN u.level ELSE p.level END AS level
 			FROM x3_banners x
 			JOIN uprivs u ON u.id_area = x.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = \'x3_banners\'
 			LEFT JOIN privs p ON p.id_who = u.id_user AND p.what = u.privtype AND p.id_what = x.id
             JOIN pages pg ON pg.id = x.id_page
 			WHERE x.id_area = '.$id_area.' AND x.lang = '.$this->db->escape($lang).$where.'
-			GROUP BY x.id
+			GROUP BY x.id, pg.name, p.id, u.level, p.level
 			ORDER BY x.updated DESC');
 	}
 
@@ -137,12 +138,12 @@ class X3banners_model extends X4Model_core
 	 */
 	public function get_pages(int $id_area, string $lang) : array
 	{
-		return $this->db->query('SELECT p.id, LPAD(p.name, CHAR_LENGTH(p.name)+p.deep, \'-\') AS name, IF(pr.id IS NULL, u.level, pr.level) AS level
+		return $this->db->query('SELECT p.id, LPAD(p.name, CHAR_LENGTH(p.name)+p.deep, \'-\') AS name, CASE WHEN pr.id IS NULL THEN u.level ELSE pr.level END AS level
 				FROM pages p
 				JOIN uprivs u ON u.id_area = p.id_area AND u.id_user = '.intval($_SESSION['xuid']).' AND u.privtype = '.$this->db->escape('pages').'
 				LEFT JOIN privs pr ON pr.id_who = u.id_user AND pr.what = u.privtype AND pr.id_what = p.id
 				WHERE p.id_area = '.$id_area.' AND p.lang = '.$this->db->escape($lang).'
-				GROUP BY p.id
+				GROUP BY p.id, pr.id, u.level, pr.level
 				ORDER BY p.ordinal ASC');
 	}
 

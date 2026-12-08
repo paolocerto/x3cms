@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -32,6 +34,16 @@ if (isset($_SESSION['msg']) && !empty($_SESSION['msg']))
 if (isset($msg))
 {
 	echo '<p>'.$msg.'</p>';
+}
+if (isset($msg_error))
+{
+	// here we output the error message
+    echo $msg_error;
+}
+else
+{
+	// here we put the error message with AJAX
+	echo '<div class="mb-4" x-html="error_msg"></div>';
 }
 echo $form.'</div>';
 

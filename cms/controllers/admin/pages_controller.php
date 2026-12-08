@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +22,9 @@ class Pages_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -41,8 +44,8 @@ class Pages_controller extends X3ui_controller
 	 */
 	public function index(int $id_area, string $lang = '', string $xfrom = 'home') : void
 	{
-        $area = new Area_model();
-	    list($id_area, $areas) = $area->get_my_areas(0, $id_area);
+        $area = $this->container->make(Area_model::class);
+	    list($id_area, $areas) = $area->set_user($_SESSION['xuid'])->get_my_areas(0, $id_area);
 
 		// initialize parameters
 		$lang = (empty($lang))
@@ -68,6 +71,7 @@ class Pages_controller extends X3ui_controller
         $view->content->page = $page;
 
 		$mod = new Page_model($id_area, $lang);
+		$mod->set_user($_SESSION['xuid']);
 		$view->content->id_area = $id_area;
 		$view->content->lang = $lang;
 		$view->content->xfrom = $xfrom;
@@ -83,8 +87,8 @@ class Pages_controller extends X3ui_controller
             // pages to show
             $view->content->pages = $mod->get_pages($xfrom, $obj->deep);
             // available menus
-            $mod = new Menu_model();
-            $view->content->menus = $mod->get_menus($id_area, '', 'id');
+            $mod = $this->container->make(Menu_model::class);
+            $view->content->menus = $mod->set_user($_SESSION['xuid'])->get_menus($id_area, '', 'id');
         }
         else
         {
@@ -94,7 +98,7 @@ class Pages_controller extends X3ui_controller
 
         if (MULTILANGUAGE)
         {
-            $mod = new Language_model();
+            $mod = $this->container->make(Language_model::class);
             $view->content->languages = $mod->get_alanguages($id_area);
         }
 		// area switcher
@@ -216,6 +220,7 @@ class Pages_controller extends X3ui_controller
 			);
 
 			$mod = new Page_model($_post['id_area'], $_post['lang']);
+			$mod->set_user($_SESSION['xuid']);
 
 			if ($mod->exists($post['url']) > 0)
 			{
@@ -232,7 +237,7 @@ class Pages_controller extends X3ui_controller
                 $post['deep'] = $page_from->deep + 1;
 
 				// set css for the template of the new page
-				$tmod = new Template_model();
+				$tmod = $this->container->make(Template_model::class);
 				$css = $tmod->get_css($_post['id_area'], $_post['tpl']);
 				$post['css'] = $css;
 
@@ -267,6 +272,7 @@ class Pages_controller extends X3ui_controller
 		$this->dict->get_wordarray(array('form', 'pages'));
 
 		$mod = new Page_model(2, X4Route_core::$lang, $id);
+		$mod->set_user($_SESSION['xuid']);
 		$page = $mod->get_by_id($id);
 
 		$form_fields = new X4Form_core('page/page_move');
@@ -511,7 +517,7 @@ class Pages_controller extends X3ui_controller
 				if ($page->tpl != $post['tpl'])
 				{
 					// set css for the page
-					$tmod = new Template_model();
+					$tmod = $this->container->make(Template_model::class);
 					$css = $tmod->get_css($page->id_area, $post['tpl']);
 					$post['css'] = $css;
 
@@ -616,7 +622,7 @@ class Pages_controller extends X3ui_controller
 
 		if (is_null($msg))
 		{
-			$area = new Area_model();
+			$area = $this->container->make(Area_model::class);
 			$a = $area->get_by_id($id_area);
 
 			$mod = new Page_model($id_area, $lang);
@@ -661,7 +667,7 @@ class Pages_controller extends X3ui_controller
 			{
 				$mod->initialize_context($id_area, $lang);
 
-				$mod = new Permission_model();
+				$mod = $this->container->make(Permission_model::class);
 				$mod->refactory($_SESSION['xuid']);
 
 				$msg->update = array(
@@ -681,7 +687,7 @@ class Pages_controller extends X3ui_controller
 
         // uses admin area with language = SESSION['lang'] as base and duplicates all pages
         $pmod = new Page_model($id_area, $_SESSION['lang']);
-        $pages = $pmod->get_pages();
+        $pages = $pmod->set_user($_SESSION['xuid'])->get_pages();
 
         $post = [];
         foreach ($pages as $i)
@@ -719,14 +725,15 @@ class Pages_controller extends X3ui_controller
 		// Comment the next row to enable the method
 		die('Operation disabled!');
 
-		$mod = new Page_model();
+		$mod = $this->container->make(Page_model::class);
+		$mod->set_user($_SESSION['xuid']);
 
 		// duplicate
 		$res = $mod->duplicate_area_lang($id_area, $old_lang, $new_lang);
 
         if ($res[1])
         {
-			$mod = new Permission_model();
+			$mod = $this->container->make(Permission_model::class);
 			$mod->refactory($_SESSION['xuid']);
 
             echo '<h1>CONGRATULATIONS!</h1>';

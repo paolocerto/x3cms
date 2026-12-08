@@ -1,4 +1,7 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+use stdClass;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -29,12 +32,32 @@ class X4Cms_controller extends X4Controller_core
 	 * Constructor
 	 * Set site and dict, define BASE_URL, THEME_URL and X4WebApp version
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
-		$this->site = new X4Site_model();
+		parent::__construct($container);
 
-		$this->dict = new X4Dict_model(X4Route_core::$area, $this->site->lang);
+		// Register X4Site_model as a singleton if not yet bound
+		if (!$this->container->has('site'))
+		{
+			$this->container->singleton('site', fn($c) => new X4Site_model());
+		}
+		$this->site = $this->container->make('site');
+
+		// Inject the admin uid so get_menus() / get_subpages() never read $_SESSION directly
+		if (isset($_SESSION['xuid']))
+		{
+			$this->site->set_user((int) $_SESSION['xuid']);
+		}
+
+		// Register X4Dict_model keyed by area+lang (different areas get their own dict)
+		$dictKey = 'dict.'.X4Route_core::$area.'.'.$this->site->lang;
+		if (!$this->container->has($dictKey))
+		{
+			$area = X4Route_core::$area;
+			$lang = $this->site->lang;
+			$this->container->singleton($dictKey, fn($c) => new X4Dict_model($area, $lang));
+		}
+		$this->dict = $this->container->make($dictKey);
 
         if (!$this->site->area->xon)
         {
@@ -71,7 +94,7 @@ class X4Cms_controller extends X4Controller_core
 	/**
 	 * Get the page information by url
 	 */
-	public function get_page(string $url)
+	public function get_page(string $url): stdClass
 	{
 		$page = $this->site->get_page(str_replace('_', '-', $url));
 		if ($page)
@@ -79,32 +102,19 @@ class X4Cms_controller extends X4Controller_core
 			// return page object
 			return $page;
 		}
-		else
-		{
-			// page not found
-			$this->__call('');
-		}
+		// page not found — never returns
+		$this->__call('');
 	}
 
 	/**
 	 * Action for undefined method
 	 * redirect to msg
 	 */
-	public function __call(string $method, array $args = []) :void
+	public function __call(string $method, array $args = []): void
 	{
 		header('Location: '.BASE_URL.'msg/message/_page_not_found');
 		die;
 	}
 }
 
-/**
- * Interface for X3CMS plugins
- */
-interface X3plugin_controller
-{
-	/**
-	 * Default method
-	 */
-	public function mod(int $id_area = 0, string $lang = '', int $pp = 0);
-
-}
+// X3plugin_controller interface is defined in X3plugin_controller.php (own file for PSR-4 autoloading)

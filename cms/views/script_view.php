@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -8,4 +10,19 @@
  * @package		X3CMS
  */
 
-// insert here scripts to inject at the end of the template
+// Scripts injected at the end of every page template
+?>
+<script>
+// ── Service Worker registration ────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+        navigator.serviceWorker
+            .register('<?php echo BASE_URL ?>sw.js')
+            .catch(function (err) {
+                if (typeof console !== 'undefined') {
+                    console.warn('SW registration failed:', err);
+                }
+            });
+    });
+}
+</script>

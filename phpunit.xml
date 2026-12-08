@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         colors="true"
+         failOnWarning="true">
+
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
+    </testsuites>
+
+    <!-- Exclude tests that need network access by default -->
+    <groups>
+        <exclude>
+            <group>network</group>
+            <group>db</group>
+        </exclude>
+    </groups>
+
+    <source>
+        <include>
+            <directory>system/core</directory>
+            <directory>system/helpers</directory>
+            <directory>system/drivers</directory>
+            <directory>cms/models</directory>
+        </include>
+    </source>
+
+</phpunit>

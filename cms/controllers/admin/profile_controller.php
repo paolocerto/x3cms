@@ -1,4 +1,6 @@
-<?php defined('ROOT') or die('No direct script access.');
+<?php
+namespace X3CMS;
+defined('ROOT') or die('No direct script access.');
 /**
  * X3 CMS - A smart Content Management System
  *
@@ -19,9 +21,9 @@ class Profile_controller extends X3ui_controller
 	 * Constructor
 	 * check if user is logged
 	 */
-	public function __construct()
+	public function __construct(X4Container_core $container)
 	{
-		parent::__construct();
+		parent::__construct($container);
 		X4Utils_helper::logged();
 	}
 
@@ -32,7 +34,7 @@ class Profile_controller extends X3ui_controller
 	{
 		$this->dict->get_wordarray(array('form', 'login', 'users', 'profile', 'password'));
 
-		$mod = new Language_model();
+		$mod = $this->container->make(Language_model::class);
 
         $form_fields = new X4Form_core('user/profile');
         $form_fields->user = $mod->get_by_id($_SESSION['xuid'], 'users', 'id, lang, username, mail, phone, description');
@@ -102,7 +104,7 @@ class Profile_controller extends X3ui_controller
         {
 			$post['password'] = X4Utils_helper::hashing($_post['password']);
         }
-		$user = new User_model();
+		$user = $this->container->make(User_model::class);
 
 		// check if username or email address are already used by another user
 		$check = (boolean) $user->exists($post['username'], $post['mail'], $_SESSION['xuid']);
